@@ -19,7 +19,7 @@ else {
 }
 save.addEventListener('click',async()=>{
   const nextEmail=email.value.trim().toLowerCase();
-  if(nextEmail&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextEmail)){note.textContent='صيغة البريد الإلكتروني غير صحيحة.';return;}
+  if(nextEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)){note.textContent='صيغة البريد الإلكتروني غير صحيحة.';return;}
   save.disabled=true; note.textContent='جارٍ حفظ الملف الشخصي...';
   const { error } = await supabase.auth.updateUser({
     email: nextEmail || undefined,
