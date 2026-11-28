@@ -43,6 +43,26 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Install icon generation tools
+        run: npm install --no-save sharp @capacitor/assets
+
+      - name: Create app icon from the login page logo
+        run: |
+          mkdir -p assets
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import sharp from 'sharp';
+          const html = fs.readFileSync('admin-login.html', 'utf8');
+          const match = html.match(/src="data:image\/webp;base64,([^"]+)"/);
+          if (!match) throw new Error('Could not find the LUX WEAR logo in admin-login.html');
+          const logo = Buffer.from(match[1], 'base64');
+          await sharp(logo)
+            .resize(1024, 1024, { fit: 'contain', background: { r: 11, g: 12, b: 15, alpha: 0 } })
+            .png()
+            .toFile('assets/icon-only.png');
+          NODE
+          npx capacitor-assets generate --android
+
       - name: Sync web app configuration
         run: npx cap sync android
 
