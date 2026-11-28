@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "LUX WEAR — لوحة الإدارة",
+  "short_name": "LUX WEAR",
+  "description": "تطبيق إدارة LUX WEAR",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./admin-login.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0c0f",
+  "theme_color": "#0b0c0f",
+  "icons": [
+    {
+      "src": "./icons/luxwear-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
