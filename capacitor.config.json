@@ -1,0 +1,13 @@
+{
+  "appId": "com.luxwear.admin",
+  "appName": "LUX WEAR",
+  "webDir": "www",
+  "server": {
+    "url": "https://saadm6417-ai.github.io/LUX-WEAR-ADMIN/",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
