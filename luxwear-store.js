@@ -88,11 +88,14 @@ function parseProduct() {
   const variants=$('spVariants').value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{
     const a=line.split('|').map(x=>x.trim()); return {color:a[0]||'',size:a[1]||'',qty:Number(a[2]||0),sku:a[3]||''};
   });
+  if(variants.some(v=>!Number.isFinite(v.qty)||v.qty<0)){notice('كميات المتغيرات يجب أن تكون أرقامًا صحيحة غير سالبة.',true);return null;}
+  const images=$('spImages').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(images.some(u=>!/^https:\/\//i.test(u))){notice('روابط الصور يجب أن تبدأ بـ HTTPS.',true);return null;}
   return {
     name,nameEn:$('spNameEn').value.trim(),sku:$('spSku').value.trim(),category:$('spCategory').value.trim(),
     price,oldPrice,fabric:$('spFabric').value.trim(),
     collection:$('spCollection').value.trim(),sizes:$('spSizes').value.trim(),colors:$('spColors').value.trim(),
-    stock,images:$('spImages').value.split('\n').map(x=>x.trim()).filter(Boolean),
+    stock,images,
     description:$('spDesc').value.trim(),descriptionEn:$('spDescEn').value.trim(),variants,
     seoTitle:$('spSeoTitle').value.trim(),seo:$('spSeo').value.trim(),status:$('spStatus').value
   };
