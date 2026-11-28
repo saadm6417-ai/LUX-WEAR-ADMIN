@@ -28,10 +28,11 @@ $('employeeSave').addEventListener('click',async()=>{
  if(!name){note('اسم الموظف مطلوب.',true);return}
  const email=$('employeeEmail').value.trim();
  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){note('صيغة البريد الإلكتروني غير صحيحة.',true);return}
+ const wasEditing=editingIndex!==null;
  const entry={name,phone:$('employeePhone').value.trim(),email,job:$('employeeJob').value.trim()};
  if(editingIndex===null) employees.push({...entry,createdAt:new Date().toISOString()});
  else employees[editingIndex]={...employees[editingIndex],...entry};
- if(await save()){render();resetForm();note(editingIndex===null?'تمت إضافة الموظف بنجاح.':'تم تحديث بيانات الموظف.');}
+ if(await save()){render();resetForm();note(wasEditing?'تم تحديث بيانات الموظف.':'تمت إضافة الموظف بنجاح.');}
 });
 $('employeeRows').addEventListener('click',async event=>{
  const edit=event.target.closest('[data-edit-employee]');
