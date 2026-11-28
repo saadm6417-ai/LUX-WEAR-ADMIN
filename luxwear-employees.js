@@ -24,13 +24,15 @@ async function save(){
  return true;
 }
 $('employeeSave').addEventListener('click',async()=>{
- const name=$('employeeName').value.trim();
+ const name=$('employeeName').value.trim(), phone=$('employeePhone').value.trim();
  if(!name){note('اسم الموظف مطلوب.',true);return}
- if(employees.some((x,i)=>i!==editingIndex&&x.name.trim().toLowerCase()===name.toLowerCase()&&x.phone.trim()===$('employeePhone').value.trim())){note('يوجد موظف بنفس الاسم ورقم الهاتف بالفعل.',true);return}
+ if(phone && !/^[+0-9\\s()-]{7,20}$/.test(phone)){note('رقم الهاتف غير صالح.',true);return}
+ if(employees.some((x,i)=>i!==editingIndex&&phone&&x.phone.trim()===phone)){note('رقم الهاتف مسجل لموظف آخر بالفعل.',true);return}
+ if(employees.some((x,i)=>i!==editingIndex&&x.name.trim().toLowerCase()===name.toLowerCase()&&x.phone.trim()===phone)){note('يوجد موظف بنفس الاسم ورقم الهاتف بالفعل.',true);return}
  const email=$('employeeEmail').value.trim();
  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){note('صيغة البريد الإلكتروني غير صحيحة.',true);return}
  const wasEditing=editingIndex!==null;
- const entry={name,phone:$('employeePhone').value.trim(),email,job:$('employeeJob').value.trim()};
+ const entry={name,phone,email,job:$('employeeJob').value.trim()};
  const previous=editingIndex===null?null:structuredClone(employees[editingIndex]);
  if(editingIndex===null) employees.push({...entry,createdAt:new Date().toISOString()});
  else employees[editingIndex]={...employees[editingIndex],...entry};
