@@ -26,7 +26,7 @@ async function save(){
 $('employeeSave').addEventListener('click',async()=>{
  const name=$('employeeName').value.trim(), phone=$('employeePhone').value.trim();
  if(!name){note('اسم الموظف مطلوب.',true);return}
- if(phone && !/^[[+0-9\s()-]{7,20}]{7,20}$/.test(phone)){note('رقم الهاتف غير صالح.',true);return}
+ if(phone && !/^[+0-9\s()-]{7,20}$/.test(phone)){note('رقم الهاتف غير صالح.',true);return}
  if(employees.some((x,i)=>i!==editingIndex&&phone&&x.phone.trim()===phone)){note('رقم الهاتف مسجل لموظف آخر بالفعل.',true);return}
  if(employees.some((x,i)=>i!==editingIndex&&x.name.trim().toLowerCase()===name.toLowerCase()&&x.phone.trim()===phone)){note('يوجد موظف بنفس الاسم ورقم الهاتف بالفعل.',true);return}
  const email=$('employeeEmail').value.trim();
