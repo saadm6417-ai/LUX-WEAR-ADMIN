@@ -175,7 +175,7 @@ if (session) {
   if (monthToolbar && monthButton && !$('reportMonth')) {
     const monthInput=document.createElement('input');
     monthInput.type='month'; monthInput.id='reportMonth';
-    monthInput.value=new Date().toISOString().slice(0,7);
+    const now=new Date(); monthInput.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
     monthInput.setAttribute('aria-label','تحديد شهر التقرير');
     monthInput.style.cssText='background:#101215;color:var(--gold2);border:1px solid #53432d;border-radius:9px;padding:9px;max-width:160px';
     monthButton.replaceWith(monthInput);
@@ -198,10 +198,11 @@ if (session) {
         return (!q||(String(r.customer_name||'')+' '+String(r.phone||'')).toLowerCase().includes(q))&&(!start||d>=start)&&(!end||d<=end);
       });
       const headers=['التاريخ','الوقت','اسم العميل','الهاتف',...questions,'الحالة'];
+      const safeCsv=value=>{let s=String(value??'');if(/^[\\s]*[=+\\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
       const csv=[headers,...rows.map(r=>[new Date(r.created_at).toLocaleDateString('en-CA'),new Date(r.created_at).toLocaleTimeString('en-GB'),r.customer_name,r.phone,...questions.map((_,i)=>answerAt(r.answers,i)),r.status||'pending'])]
-        .map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+        .map(row=>row.map(safeCsv).join(',')).join('\r\n');
       const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
-      const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='luxwear-surveys-'+new Date().toISOString().slice(0,10)+'.csv'; a.click(); URL.revokeObjectURL(url);
+      const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='luxwear-surveys-'+new Date().toISOString().slice(0,10)+'.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
     });
   }
 
