@@ -240,19 +240,23 @@ if (session) {
       const tables=['luxwear_content','customer_reviews','store_hours','care_guides','site_settings'];
       const snapshot={brand:'LUX WEAR',created_at:new Date().toISOString(),tables:{}};
       const errors=[];
-      for (const name of tables) {
-        const {data,error}=await supabase.from(name).select('*');
-        if (error) errors.push({table:name,message:error.message});
-        else snapshot.tables[name]=data||[];
-      }
-      snapshot.backup_warnings=errors;
-      const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});
-      const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='luxwear-admin-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-      backup.disabled=false; backup.textContent='تنزيل نسخة احتياطية';
-      const message=errors.length?'تم تنزيل نسخة جزئية. بعض الجداول لم تسمح صلاحياتها بالقراءة: '+errors.map(x=>x.table).join('، '):'تم تنزيل النسخة الاحتياطية بنجاح.';
-      let note=home.querySelector('.backup-notice');
-      if (!note) {note=document.createElement('div');note.className='notice backup-notice';backup.insertAdjacentElement('afterend',note);}
-      note.textContent=message;
+      try {
+        for (const name of tables) {
+          const {data,error}=await supabase.from(name).select('*');
+          if (error) errors.push({table:name,message:error.message});
+          else snapshot.tables[name]=data||[];
+        }
+        snapshot.backup_warnings=errors;
+        const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});
+        const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='luxwear-admin-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+        const message=errors.length?'تم تنزيل نسخة جزئية. بعض الجداول لم تسمح صلاحياتها بالقراءة: '+errors.map(x=>x.table).join('، '):'تم تنزيل النسخة الاحتياطية بنجاح.';
+        let note=home.querySelector('.backup-notice');
+        if (!note) {note=document.createElement('div');note.className='notice backup-notice';backup.insertAdjacentElement('afterend',note);}
+        note.textContent=message;
+      } catch (e) {
+        let note=home.querySelector('.backup-notice'); if(!note){note=document.createElement('div');note.className='notice backup-notice';backup.insertAdjacentElement('afterend',note);}
+        note.textContent='تعذر تجهيز النسخة الاحتياطية: '+(e?.message||'خطأ غير معروف');
+      } finally { backup.disabled=false; backup.textContent='تنزيل نسخة احتياطية'; }
     });
   }
 
