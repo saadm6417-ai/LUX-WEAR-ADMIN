@@ -26,6 +26,7 @@ async function save(){
 $('employeeSave').addEventListener('click',async()=>{
  const name=$('employeeName').value.trim();
  if(!name){note('اسم الموظف مطلوب.',true);return}
+ if(employees.some((x,i)=>i!==editingIndex&&x.name.trim().toLowerCase()===name.toLowerCase()&&x.phone.trim()===$('employeePhone').value.trim())){note('يوجد موظف بنفس الاسم ورقم الهاتف بالفعل.',true);return}
  const email=$('employeeEmail').value.trim();
  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){note('صيغة البريد الإلكتروني غير صحيحة.',true);return}
  const wasEditing=editingIndex!==null;
