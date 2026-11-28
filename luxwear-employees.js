@@ -4,7 +4,10 @@ if(!session) throw new Error('Admin session required');
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let employees=[];
+let editingIndex=null;
 const note=(s,bad=false)=>{const n=$('employeeNotice');if(n){n.textContent=s;n.style.color=bad?'#e2a0a0':''}};
+const fields=['employeeName','employeePhone','employeeEmail','employeeJob'];
+function resetForm(){editingIndex=null;fields.forEach(id=>$(id).value='');$('employeeSave').textContent='＋ إضافة موظف';}
 async function load(){
  note('جارٍ تحميل سجل الموظفين...');
  const {data,error}=await supabase.from('luxwear_content').select('payload').eq('content_key','employees').maybeSingle();
@@ -13,7 +16,7 @@ async function load(){
  render();note('تم تحميل '+employees.length+' موظف.');
 }
 function render(){
- $('employeeRows').innerHTML=employees.map((e,i)=>'<tr><td>'+esc(e.name)+'</td><td>'+esc(e.phone)+'</td><td>'+esc(e.email)+'</td><td>'+esc(e.job)+'</td><td>'+esc(e.createdAt?new Date(e.createdAt).toLocaleDateString('ar-EG'):'—')+'</td><td><button class="btn" data-remove="'+i+'">حذف</button></td></tr>').join('')||'<tr><td colspan="6">لا يوجد موظفون مسجلون.</td></tr>';
+ $('employeeRows').innerHTML=employees.map((e,i)=>'<tr><td>'+esc(e.name)+'</td><td>'+esc(e.phone)+'</td><td>'+esc(e.email)+'</td><td>'+esc(e.job)+'</td><td>'+esc(e.createdAt?new Date(e.createdAt).toLocaleDateString('ar-EG'):'—')+'</td><td><button class="btn" data-edit-employee="'+i+'">تعديل</button> <button class="btn" data-remove="'+i+'">حذف</button></td></tr>').join('')||'<tr><td colspan="6">لا يوجد موظفون مسجلون.</td></tr>';
 }
 async function save(){
  const {error}=await supabase.from('luxwear_content').upsert({content_key:'employees',title:'سجل الموظفين',payload:{employees},is_published:false},{onConflict:'content_key'});
@@ -25,12 +28,18 @@ $('employeeSave').addEventListener('click',async()=>{
  if(!name){note('اسم الموظف مطلوب.',true);return}
  const email=$('employeeEmail').value.trim();
  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){note('صيغة البريد الإلكتروني غير صحيحة.',true);return}
- employees.push({name,phone:$('employeePhone').value.trim(),email,job:$('employeeJob').value.trim(),createdAt:new Date().toISOString()});
- if(await save()){['employeeName','employeePhone','employeeEmail','employeeJob'].forEach(id=>$(id).value='');render();note('تم حفظ بيانات الموظف.')}
+ const entry={name,phone:$('employeePhone').value.trim(),email,job:$('employeeJob').value.trim()};
+ if(editingIndex===null) employees.push({...entry,createdAt:new Date().toISOString()});
+ else employees[editingIndex]={...employees[editingIndex],...entry};
+ if(await save()){render();resetForm();note(editingIndex===null?'تمت إضافة الموظف بنجاح.':'تم تحديث بيانات الموظف.');}
 });
 $('employeeRows').addEventListener('click',async event=>{
+ const edit=event.target.closest('[data-edit-employee]');
+ if(edit){editingIndex=Number(edit.dataset.editEmployee);const e=employees[editingIndex];if(!e)return;
+ $('employeeName').value=e.name||'';$('employeePhone').value=e.phone||'';$('employeeEmail').value=e.email||'';$('employeeJob').value=e.job||'';
+ $('employeeSave').textContent='حفظ التعديلات';$('employeeName').scrollIntoView({behavior:'smooth',block:'center'});return;}
  const b=event.target.closest('[data-remove]');if(!b)return;
  const index=Number(b.dataset.remove);if(!confirm('حذف بيانات هذا الموظف؟'))return;
- employees.splice(index,1);if(await save()){render();note('تم حذف الموظف.')}
+ const removed=employees.splice(index,1)[0];if(await save()){if(editingIndex===index)resetForm();else if(editingIndex!==null&&editingIndex>index)editingIndex--;render();note('تم حذف الموظف.')}else employees.splice(index,0,removed);
 });
 load();
