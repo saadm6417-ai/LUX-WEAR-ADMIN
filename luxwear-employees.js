@@ -30,9 +30,11 @@ $('employeeSave').addEventListener('click',async()=>{
  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){note('صيغة البريد الإلكتروني غير صحيحة.',true);return}
  const wasEditing=editingIndex!==null;
  const entry={name,phone:$('employeePhone').value.trim(),email,job:$('employeeJob').value.trim()};
+ const previous=editingIndex===null?null:structuredClone(employees[editingIndex]);
  if(editingIndex===null) employees.push({...entry,createdAt:new Date().toISOString()});
  else employees[editingIndex]={...employees[editingIndex],...entry};
  if(await save()){render();resetForm();note(wasEditing?'تم تحديث بيانات الموظف.':'تمت إضافة الموظف بنجاح.');}
+ else {if(editingIndex===null)employees.pop();else employees[editingIndex]=previous;render();}
 });
 $('employeeRows').addEventListener('click',async event=>{
  const edit=event.target.closest('[data-edit-employee]');
@@ -41,6 +43,6 @@ $('employeeRows').addEventListener('click',async event=>{
  $('employeeSave').textContent='حفظ التعديلات';$('employeeName').scrollIntoView({behavior:'smooth',block:'center'});return;}
  const b=event.target.closest('[data-remove]');if(!b)return;
  const index=Number(b.dataset.remove);if(!confirm('حذف بيانات هذا الموظف؟'))return;
- const removed=employees.splice(index,1)[0];if(await save()){if(editingIndex===index)resetForm();else if(editingIndex!==null&&editingIndex>index)editingIndex--;render();note('تم حذف الموظف.')}else employees.splice(index,0,removed);
+ const removed=employees.splice(index,1)[0];if(await save()){if(editingIndex===index)resetForm();else if(editingIndex!==null&&editingIndex>index)editingIndex--;render();note('تم حذف الموظف.')}else {employees.splice(index,0,removed);render();}
 });
 load();
