@@ -88,7 +88,9 @@ function parseProduct() {
   const variants=$('spVariants').value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{
     const a=line.split('|').map(x=>x.trim()); return {color:a[0]||'',size:a[1]||'',qty:Number(a[2]||0),sku:a[3]||''};
   });
-  if(variants.some(v=>!Number.isFinite(v.qty)||v.qty<0)){notice('كميات المتغيرات يجب أن تكون أرقامًا صحيحة غير سالبة.',true);return null;}
+  if(variants.some(v=>!Number.isFinite(v.qty)||v.qty<0||!Number.isInteger(v.qty))){notice('كميات المتغيرات يجب أن تكون أعدادًا صحيحة غير سالبة.',true);return null;}
+const variantSkus=variants.map(v=>v.sku.trim().toLowerCase()).filter(Boolean);
+if(new Set(variantSkus).size!==variantSkus.length){notice('أكواد المتغيرات مكررة داخل المنتج.',true);return null;}
   const images=$('spImages').value.split('\n').map(x=>x.trim()).filter(Boolean);
   if(images.some(u=>!/^https:\/\//i.test(u))){notice('روابط الصور يجب أن تبدأ بـ HTTPS.',true);return null;}
   return {
