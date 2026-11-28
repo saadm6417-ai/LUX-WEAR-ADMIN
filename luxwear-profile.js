@@ -18,13 +18,15 @@ else {
   email.value=user.email||'';
 }
 save.addEventListener('click',async()=>{
+  const nextEmail=email.value.trim().toLowerCase();
+  if(nextEmail&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextEmail)){note.textContent='صيغة البريد الإلكتروني غير صحيحة.';return;}
   save.disabled=true; note.textContent='جارٍ حفظ الملف الشخصي...';
   const { error } = await supabase.auth.updateUser({
-    email: email.value.trim() || undefined,
+    email: nextEmail || undefined,
     data: { full_name:name.value.trim(), phone:phone.value.trim() }
   });
   if(error) note.textContent='فشل الحفظ: '+error.message;
-  else note.textContent='تم حفظ الاسم ورقم الهاتف. تغيير البريد قد يتطلب تأكيدًا من رسالة البريد الإلكتروني.';
+  else {note.textContent='تم حفظ الاسم ورقم الهاتف. تغيير البريد قد يتطلب تأكيدًا من رسالة البريد الإلكتروني.';user.user_metadata={...(user.user_metadata||{}),full_name:name.value.trim(),phone:phone.value.trim()};}
   save.disabled=false;
 });
 if(photo) photo.disabled=true;
