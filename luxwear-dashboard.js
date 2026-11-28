@@ -247,7 +247,7 @@ if (session) {
       }
       snapshot.backup_warnings=errors;
       const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});
-      const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='luxwear-admin-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); URL.revokeObjectURL(url);
+      const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='luxwear-admin-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
       backup.disabled=false; backup.textContent='تنزيل نسخة احتياطية';
       const message=errors.length?'تم تنزيل نسخة جزئية. بعض الجداول لم تسمح صلاحياتها بالقراءة: '+errors.map(x=>x.table).join('، '):'تم تنزيل النسخة الاحتياطية بنجاح.';
       let note=home.querySelector('.backup-notice');
