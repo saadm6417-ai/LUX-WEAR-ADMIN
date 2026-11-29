@@ -295,7 +295,7 @@ if (session) {
         return (!q||(String(r.customer_name||'')+' '+String(r.phone||'')).toLowerCase().includes(q))&&(!start||d>=start)&&(!end||d<=end);
       });
       const headers=['التاريخ','الوقت','اسم العميل','الهاتف',...questions,'الحالة'];
-      const safeCsv=value=>{let s=String(value??'');if(/^[\\s]*[=+\\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+      const safeCsv=value=>{let s=String(value??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
       const csv=[headers,...rows.map(r=>[new Date(r.created_at).toLocaleDateString('en-CA'),new Date(r.created_at).toLocaleTimeString('en-GB'),r.customer_name,r.phone,...questions.map((_,i)=>answerAt(r.answers,i)),r.status||'pending'])]
         .map(row=>row.map(safeCsv).join(',')).join('\r\n');
       const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
