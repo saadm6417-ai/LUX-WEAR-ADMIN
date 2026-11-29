@@ -110,9 +110,9 @@ if (session) {
     const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
     return y+'-'+m+'-'+d;
   }
-  function setVisitorNumbers(uniqueVisitors,sessions,pageViews) {
+  function setVisitorNumbers(uniqueVisitors,sessions,pageViews,updateHome=true) {
     const homeStats=$('home')?.querySelectorAll('.stats .stat .num');
-    if(homeStats?.[0])homeStats[0].textContent=uniqueVisitors;
+    if(updateHome&&homeStats?.[0])homeStats[0].textContent=uniqueVisitors;
     const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
     if(stats?.[0])stats[0].textContent=uniqueVisitors;
     if(stats?.[1])stats[1].textContent=sessions;
@@ -143,10 +143,17 @@ if (session) {
     if(days>1&&days%5!==1){const label=document.createElement('span');label.textContent=String(days);labels.appendChild(label);}
     if(note)note.textContent='مشاهدات الصفحات يوميًا خلال '+new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric'}).format(range.start)+'.';
   }
+  let visitorRequestId=0;
+  function isCurrentMonthSelection(start,end) {
+    const range=currentMonthRange();
+    return !!(range&&start&&end&&start.getTime()===range.start.getTime()&&end.getTime()===range.end.getTime());
+  }
   async function loadVisitorAnalytics(start,end) {
+    const requestId=++visitorRequestId;
+    const updateHome=isCurrentMonthSelection(start,end);
     const notice=$('visitorsNotice');
     if(notice)notice.textContent='جارٍ تحميل بيانات الزيارات الفعلية...';
-    setVisitorNumbers('—','—','—');
+    setVisitorNumbers('—','—','—',updateHome);
     const rows=[];let offset=0;const pageSize=1000;let truncated=false;
     try{
       while(true){
@@ -163,11 +170,12 @@ if (session) {
         offset+=pageSize;
         if(offset>=50000){truncated=true;break;}
       }
+      if(requestId!==visitorRequestId)return;
       const visitors=new Set(rows.map(r=>r.visitor_id).filter(Boolean)).size;
       const sessions=new Set(rows.map(r=>r.session_id).filter(Boolean)).size;
-      setVisitorNumbers(String(visitors),String(sessions),String(rows.length));
+      setVisitorNumbers(String(visitors),String(sessions),String(rows.length),updateHome);
       const monthRange=currentMonthRange();
-      if(monthRange&&start&&end&&start.getTime()===monthRange.start.getTime()&&end.getTime()===monthRange.end.getTime())
+      if(updateHome&&monthRange)
         renderVisitorsChart(rows,monthRange);
       else {
         if($('visitorsChart'))$('visitorsChart').replaceChildren();
@@ -178,8 +186,9 @@ if (session) {
         'الزوار الفريدون يُحسبون بمعرّف مجهول، والجلسات بمعرّف جلسة، ومشاهدات الصفحات بعدد السجلات.';
       if(truncated&&$('visitorsChartNotice'))$('visitorsChartNotice').textContent='الرسم مبني على أول 50,000 سجل فقط؛ ضيّق الفترة للحصول على إجمالي كامل.';
     }catch(error){
+      if(requestId!==visitorRequestId)return;
       console.error('LUX WEAR website analytics:',error);
-      setVisitorNumbers('—','—','—');
+      setVisitorNumbers('—','—','—',updateHome);
       if(notice)notice.textContent='تعذر تحميل بيانات الزيارات. تأكد من تشغيل ملف website-analytics-setup.sql في Supabase ومن صلاحية حساب الإدارة للقراءة. لم يتم عرض أرقام تقديرية.';
       if($('visitorsChart'))$('visitorsChart').replaceChildren();
       if($('visitorsChartLabels'))$('visitorsChartLabels').replaceChildren();
