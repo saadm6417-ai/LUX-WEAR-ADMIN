@@ -1,15 +1,28 @@
 import { supabase } from './luxwear-supabase.js';
-const {data:{session},error:sessionError}=await supabase.auth.getSession();
-if(sessionError||!session){location.replace('admin-login.html');}
 const root=document.getElementById('profile');if(!root)throw new Error('Profile section missing');
 const name=root.querySelector('input[placeholder="اسم المدير"]'),phone=root.querySelector('input[placeholder="رقم الهاتف"]'),email=root.querySelector('input[placeholder="البريد الإلكتروني"]'),save=root.querySelector('.profile-actions button.primary');
-const note=document.createElement('div');note.className='notice';save.insertAdjacentElement('afterend',note);
-const {data:{user},error}=await supabase.auth.getUser();let avatarUrl=user?.user_metadata?.avatar_url||'';let avatarPath=user?.user_metadata?.avatar_path||'';
-if(error)note.textContent='تعذر تحميل بيانات الحساب: '+error.message;else{name.value=user.user_metadata?.full_name||user.user_metadata?.name||'';phone.value=user.user_metadata?.phone||'';email.value=user.email||'';}
+const note=root.querySelector('#passwordNotice')||document.createElement('div');note.className='notice profile-load-notice';if(!note.isConnected)save?.insertAdjacentElement('afterend',note);
+let user=null,avatarUrl='',avatarPath='';
+try{
+ const {data,error}=await supabase.auth.getUser();
+ if(error)throw error;
+ user=data?.user||null;
+ if(!user){note.textContent='لم يتم العثور على جلسة حساب. يرجى تسجيل الدخول مرة أخرى.';location.replace('./admin-login.html');}
+ else{
+  const meta=user.user_metadata||{};
+  name.value=meta.full_name||meta.name||meta.display_name||'';
+  phone.value=meta.phone||meta.phone_number||'';
+  email.value=user.email||'';
+  avatarUrl=meta.avatar_url||meta.picture||'';
+  avatarPath=meta.avatar_path||'';
+  note.textContent='تم تحميل بيانات الحساب.';
+ }
+}catch(loadError){note.textContent='تعذر تحميل بيانات الحساب: '+(loadError?.message||'خطأ غير معروف');console.error('Profile data loading error:',loadError);}
+
 const avatarBtn=document.getElementById('globalProfileAvatar');
 function renderAvatar(){if(!avatarBtn)return;if(!avatarUrl){avatarBtn.style.display='none';avatarBtn.innerHTML='<span class="avatar-fallback">♙</span>';return;}avatarBtn.style.display='flex';avatarBtn.innerHTML='<img src="'+avatarUrl.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" alt="صورة الملف الشخصي">';}
 renderAvatar();avatarBtn?.addEventListener('click',()=>document.querySelector('#nav button[data-view="profile"]')?.click());
-save.addEventListener('click',async()=>{const nextEmail=email.value.trim().toLowerCase();if(nextEmail&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextEmail)){note.textContent='صيغة البريد الإلكتروني غير صحيحة.';return;}save.disabled=true;note.textContent='جارٍ حفظ الملف الشخصي...';try{const {error}=await supabase.auth.updateUser({email:nextEmail||undefined,data:{full_name:name.value.trim(),phone:phone.value.trim()}});if(error)note.textContent='فشل الحفظ: '+error.message;else{note.textContent='تم حفظ الاسم ورقم الهاتف. تغيير البريد قد يتطلب تأكيدًا من رسالة البريد الإلكتروني.';user.user_metadata={...(user.user_metadata||{}),full_name:name.value.trim(),phone:phone.value.trim()};}}catch(e){note.textContent='حدث خطأ أثناء الحفظ. حاول مرة أخرى.';console.error(e)}finally{save.disabled=false}});
+save?.addEventListener('click',async()=>{const nextEmail=email.value.trim().toLowerCase();if(nextEmail&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextEmail)){note.textContent='صيغة البريد الإلكتروني غير صحيحة.';return;}save.disabled=true;note.textContent='جارٍ حفظ الملف الشخصي...';try{const {error}=await supabase.auth.updateUser({email:nextEmail||undefined,data:{full_name:name.value.trim(),phone:phone.value.trim(),name:name.value.trim()}});if(error)note.textContent='فشل الحفظ: '+error.message;else{note.textContent='تم حفظ الاسم ورقم الهاتف. تغيير البريد قد يتطلب تأكيدًا من رسالة البريد الإلكتروني.';user.user_metadata={...(user.user_metadata||{}),full_name:name.value.trim(),phone:phone.value.trim()};}}catch(e){note.textContent='حدث خطأ أثناء الحفظ. حاول مرة أخرى.';console.error(e)}finally{save.disabled=false}});
 const photoInput=document.getElementById('profilePhotoInput'),photoNotice=document.getElementById('profilePhotoNotice');
 photoInput?.addEventListener('change',async()=>{const file=photoInput.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){photoNotice.textContent='اختر ملف صورة صالحًا.';return;}if(file.size>5*1024*1024){photoNotice.textContent='حجم الصورة يجب ألا يزيد عن 5 ميجابايت.';photoInput.value='';return;}photoInput.disabled=true;photoNotice.textContent='جارٍ رفع الصورة...';try{const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';const path=user.id+'/avatar-'+Date.now()+'.'+ext;const {error:uploadError}=await supabase.storage.from('profile-avatars').upload(path,file,{upsert:true,contentType:file.type});if(uploadError)throw uploadError;const {data}=supabase.storage.from('profile-avatars').getPublicUrl(path);avatarUrl=data.publicUrl;const {error:updateError}=await supabase.auth.updateUser({data:{avatar_url:avatarUrl,avatar_path:path}});if(updateError)throw updateError;avatarPath=path;renderAvatar();photoNotice.textContent='تم تحديث صورة البروفايل.';}catch(e){photoNotice.textContent='تعذر رفع الصورة: '+(e?.message||e?.error_description||'خطأ غير معروف')+' (راجع Storage والصلاحيات).';console.error('Avatar upload error:',e);}finally{photoInput.disabled=false;}});
 const modal=document.getElementById('passwordModal'),open=document.getElementById('openPasswordChange'),close=document.getElementById('closePasswordChange'),change=document.getElementById('changeProfilePassword'),msg=document.getElementById('passwordModalNotice');
