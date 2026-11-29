@@ -132,6 +132,10 @@ const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
       if(cairoDay>=1&&cairoDay<=days)counts[cairoDay-1]++;
     }
     const max=Math.max(1,...counts);
+    const homeChart=$('homeVisitorsChart'),homeLabels=$('homeVisitorsChartLabels'),homeNotice=$('homeVisitorsChartNotice');
+    if(homeChart){homeChart.replaceChildren();counts.forEach((count,index)=>{const bar=document.createElement('div');bar.className='bar';bar.style.height=(count?Math.max(4,count/max*100):2)+'%';bar.title=(index+1)+' · '+count+' زيارة';homeChart.appendChild(bar);});}
+    if(homeLabels){homeLabels.replaceChildren();for(let day=1;day<=days;day+=5){const label=document.createElement('span');label.textContent=String(day);homeLabels.appendChild(label);}if(days>1&&days%5!==1){const label=document.createElement('span');label.textContent=String(days);homeLabels.appendChild(label);}}
+    if(homeNotice)homeNotice.textContent='الرسم يعرض الزيارات الفعلية المسجلة يوميًا.';
     chart.replaceChildren();
     counts.forEach((count,index)=>{
       const bar=document.createElement('div');
@@ -167,6 +171,7 @@ const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
       const visitors=new Set(rows.map(r=>r.visitor_id).filter(Boolean)).size;
       const sessions=new Set(rows.map(r=>r.session_id).filter(Boolean)).size;
       setVisitorNumbers(String(visitors),String(sessions),String(rows.length));
+      const homeVisitorStat=$('home')?.querySelector('.stats .stat .num');if(homeVisitorStat)homeVisitorStat.textContent=String(visitors);
       const monthRange=currentMonthRange();
       if(monthRange&&start&&end&&start.getTime()===monthRange.start.getTime()&&end.getTime()===monthRange.end.getTime())
         renderVisitorsChart(rows,monthRange);
