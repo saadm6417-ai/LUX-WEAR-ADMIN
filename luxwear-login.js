@@ -19,6 +19,22 @@ document.getElementById('verifyPhoneOtp')?.addEventListener('click',async()=>{co
 if(isRecovery){errorBox.style.display='block';form.style.display='none';forgot.style.display='none';recoveryBox.style.display='block';document.querySelector('h1').textContent='تعيين كلمة مرور جديدة';document.querySelector('.welcome').textContent='أدخل كلمة المرور الجديدة لحسابك';}
 document.getElementById('saveNewPassword')?.addEventListener('click',async()=>{const p=document.getElementById('newPassword').value,c=document.getElementById('confirmPassword').value,btn=document.getElementById('saveNewPassword');if(p.length<12){errorBox.textContent='كلمة المرور يجب أن تكون 12 حرفًا على الأقل.';return;}if(p!==c){errorBox.textContent='كلمتا المرور غير متطابقتين.';return;}const {data:{session}}=await supabase.auth.getSession();if(!session){errorBox.textContent='جلسة استعادة غير صالحة أو منتهية. اطلب رابط استعادة جديدًا.';return;}btn.disabled=true;errorBox.textContent='جارٍ تحديث كلمة المرور...';const {error}=await supabase.auth.updateUser({password:p});btn.disabled=false;if(error){errorBox.textContent='تعذر تحديث كلمة المرور. اطلب رابط استعادة جديدًا إذا انتهت صلاحيته.';return;}errorBox.textContent='تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول.';recoveryBox.style.display='none';form.style.display='block';passwordField.value='';await supabase.auth.signOut();});
 
+
+form?.addEventListener('submit',async e=>{
+ e.preventDefault(); errorBox.style.display='block';errorBox.textContent='';
+ const email=emailField.value.trim().toLowerCase(),password=passwordField.value;
+ if(!email||!password){errorBox.textContent='أدخل البريد الإلكتروني وكلمة المرور.';return;}
+ submit.disabled=true;submit.textContent='جارٍ تسجيل الدخول...';
+ try{
+  const {data,error}=await supabase.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  const {data:admin,error:adminError}=await supabase.from('admin_users').select('user_id').eq('user_id',data.user.id).maybeSingle();
+  if(adminError||!admin){await supabase.auth.signOut();throw new Error('هذا الحساب غير معتمد للدخول إلى لوحة الإدارة.');}
+  location.replace('admin-dashboard.html');
+ }catch(err){errorBox.textContent=err?.message==='Invalid login credentials'?'البريد الإلكتروني أو كلمة المرور غير صحيحة.':(err?.message||'تعذر تسجيل الدخول.');}
+ finally{submit.disabled=false;submit.textContent='تسجيل الدخول';}
+});
+
 const passkeyButtons=[...document.querySelectorAll('[data-passkey-mode]')];
 async function passkeyLogin(){passkeyButtons.forEach(b=>b.disabled=true);try{const {data,error}=await supabase.auth.signInWithPasskey();if(error)throw error;const {data:admin,error:adminError}=await supabase.from('admin_users').select('user_id').eq('user_id',data.user.id).maybeSingle();if(adminError||!admin){await supabase.auth.signOut();throw new Error('Unauthorized admin account');}location.replace('admin-dashboard.html');}catch(e){console.warn('Passkey sign-in failed:',e);}finally{passkeyButtons.forEach(b=>b.disabled=false);}}
 passkeyButtons.forEach(btn=>btn.addEventListener('click',passkeyLogin));
