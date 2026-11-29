@@ -6,10 +6,10 @@ if (session) {
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const logout = $('logoutBtn');
   logout?.addEventListener('click', async event => {
-    event.preventDefault();
-    if (!confirm('هل تريد تسجيل الخروج؟')) return;
-    await supabase.auth.signOut();
-    location.replace('admin-login.html');
+    event.preventDefault(); event.stopImmediatePropagation();
+    logout.disabled=true; logout.textContent='جارٍ تسجيل الخروج...';
+    try { await supabase.auth.signOut(); } catch(err) { console.error('Logout error:',err); }
+    finally { location.replace('./admin-login.html?logout=1'); }
   }, true);
 
   const surveySection = $('surveys');
