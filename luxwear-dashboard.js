@@ -113,12 +113,12 @@ if (session) {
     const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
     return y+'-'+m+'-'+d;
   }
-  function setVisitorNumbers(uniqueVisitors,sessions,pageViews) {
-const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
+  function setVisitorNumbers(uniqueVisitors,sessions,pageViews,avgDuration='—') {
+    const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
     if(stats?.[0])stats[0].textContent=uniqueVisitors;
     if(stats?.[1])stats[1].textContent=sessions;
     if(stats?.[2])stats[2].textContent=pageViews;
-    if(stats?.[3])stats[3].textContent='غير متاح';
+    if(stats?.[3])stats[3].textContent=avgDuration;
   }
   function renderVisitorsChart(rows,range) {
     const chart=$('visitorsChart'),labels=$('visitorsChartLabels'),note=$('visitorsChartNotice');
@@ -133,13 +133,13 @@ const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
     }
     const max=Math.max(1,...counts);
     const homeChart=$('homeVisitorsChart'),homeLabels=$('homeVisitorsChartLabels'),homeNotice=$('homeVisitorsChartNotice');
-    if(homeChart){homeChart.replaceChildren();counts.forEach((count,index)=>{const bar=document.createElement('div');bar.className='bar';bar.style.height=(count?Math.max(4,count/max*100):2)+'%';bar.title=(index+1)+' · '+count+' زيارة';homeChart.appendChild(bar);});}
+    if(homeChart){homeChart.replaceChildren();homeChart.style.display='flex';homeChart.style.alignItems='flex-end';homeChart.style.height='180px';homeChart.style.gap='3px';counts.forEach((count,index)=>{const bar=document.createElement('div');bar.className='bar';bar.style.flex='1 1 0';bar.style.minWidth='0';bar.style.height=(count?Math.max(5,count/max*100):1)+'%';bar.title=(index+1)+' · '+count+' زيارة';homeChart.appendChild(bar);});}
     if(homeLabels){homeLabels.replaceChildren();for(let day=1;day<=days;day+=5){const label=document.createElement('span');label.textContent=String(day);homeLabels.appendChild(label);}if(days>1&&days%5!==1){const label=document.createElement('span');label.textContent=String(days);homeLabels.appendChild(label);}}
     if(homeNotice)homeNotice.textContent='الرسم يعرض الزيارات الفعلية المسجلة يوميًا.';
-    chart.replaceChildren();
+    chart.replaceChildren();chart.style.display='flex';chart.style.alignItems='flex-end';chart.style.height='180px';chart.style.gap='3px';
     counts.forEach((count,index)=>{
       const bar=document.createElement('div');
-      bar.className='bar';bar.style.height=(count?Math.max(4,count/max*100):2)+'%';
+      bar.className='bar';bar.style.flex='1 1 0';bar.style.minWidth='0';bar.style.height=(count?Math.max(5,count/max*100):1)+'%';
       bar.title=(index+1)+' · '+count+' مشاهدة';
       chart.appendChild(bar);
     });
@@ -169,8 +169,13 @@ const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
         if(offset>=50000){truncated=true;break;}
       }
       const visitors=new Set(rows.map(r=>r.visitor_id).filter(Boolean)).size;
-      const sessions=new Set(rows.map(r=>r.session_id).filter(Boolean)).size;
-      setVisitorNumbers(String(visitors),String(sessions),String(rows.length));
+      const sessionMap=new Map();
+      rows.forEach(r=>{if(!r.session_id)return;const t=new Date(r.created_at).getTime();if(!Number.isFinite(t))return;const prev=sessionMap.get(r.session_id);if(!prev)sessionMap.set(r.session_id,{first:t,last:t});else{prev.first=Math.min(prev.first,t);prev.last=Math.max(prev.last,t);}});
+      const sessions=sessionMap.size;
+      const durations=[...sessionMap.values()].map(s=>Math.max(0,(s.last-s.first)/1000)).filter(n=>n>0);
+      const avgSeconds=durations.length?Math.round(durations.reduce((a,b)=>a+b,0)/durations.length):null;
+      const avgDuration=avgSeconds===null?'—':(avgSeconds>=60?Math.floor(avgSeconds/60)+' د '+(avgSeconds%60)+' ث':avgSeconds+' ث');
+      setVisitorNumbers(String(visitors),String(sessions),String(rows.length),avgDuration);
       const homeVisitorStat=$('home')?.querySelector('.stats .stat .num');if(homeVisitorStat)homeVisitorStat.textContent=String(visitors);
       const monthRange=currentMonthRange();
       if(monthRange&&start&&end&&start.getTime()===monthRange.start.getTime()&&end.getTime()===monthRange.end.getTime())
