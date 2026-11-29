@@ -1,17 +1,20 @@
 import { supabase, requireLuxAdmin } from './luxwear-supabase.js';
 
+// Capture logout clicks before view-specific handlers; do not depend on dashboard initialization.
+document.addEventListener('click', async event => {
+  const button=event.target.closest('#logoutBtn');
+  if(!button)return;
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();button.disabled=true;
+  try{await supabase.auth.signOut({scope:'local'});}catch(err){console.warn('Logout error',err);}
+  try{sessionStorage.clear();localStorage.removeItem('luxwear-notifications-seen');}catch(_){}
+  location.replace('./admin-login.html?logout=1&v=20261129');
+},true);
+
 const session = await requireLuxAdmin();
 if (session) {
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const logout = $('logoutBtn');
-  if (logout) logout.addEventListener('click', async event => {
-    event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
-    logout.disabled = true;
-    try { await supabase.auth.signOut({ scope: 'local' }); } catch (err) { console.warn('Logout:', err); }
-    try { sessionStorage.clear(); } catch (_) {}
-    location.replace('./admin-login.html?logout=1&v=20261129');
-  }, true);
+
 
   const surveySection = $('surveys');
   const table = surveySection?.querySelector('.survey-table tbody');
