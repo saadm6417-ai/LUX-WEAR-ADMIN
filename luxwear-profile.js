@@ -19,7 +19,7 @@ if(root){
   if(!user){say(note,'انتهت جلسة الحساب. يرجى تسجيل الدخول.');location.replace('./admin-login.html');}
   else{
    const {data:admin,error:adminError}=await supabase.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
-   if(adminError||!admin){say(note,'بيانات الحساب غير معتمدة في قاعدة البيانات.');location.replace('./admin-login.html?access=denied');return;}
+   if(adminError||!admin){say(note,'بيانات الحساب غير معتمدة في قاعدة البيانات.');location.replace('./admin-login.html?access=denied');}else{
    // Restore the account profile fields from the same Auth user (stable user_id after email change).
    const m=user.user_metadata||{};
    if(name)name.value=m.full_name||m.name||m.display_name||'';
@@ -93,4 +93,5 @@ if(root){
   }catch(e){say(photoNotice,'تعذر حذف الصورة: '+(e?.message||'خطأ'));}finally{btn.disabled=false;}
  });
  document.querySelectorAll('[data-eye]').forEach(btn=>{const eye='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';const eyeOff='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';btn.innerHTML=eye;btn.addEventListener('click',()=>{const f=$(btn.dataset.eye);if(!f)return;f.type=f.type==='password'?'text':'password';btn.innerHTML=f.type==='text'?eyeOff:eye;btn.setAttribute('aria-label',f.type==='text'?'إخفاء كلمة المرور':'إظهار كلمة المرور');});});
+ }
 }
