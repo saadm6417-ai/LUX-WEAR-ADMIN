@@ -189,7 +189,7 @@ if (session) {
       if(requestId!==visitorRequestId)return;
       console.error('LUX WEAR website analytics:',error);
       setVisitorNumbers('—','—','—',updateHome);
-      if(notice)notice.textContent='تعذر تحميل بيانات الزيارات. تأكد من تشغيل ملف website-analytics-setup.sql في Supabase ومن صلاحية حساب الإدارة للقراءة. لم يتم عرض أرقام تقديرية.';
+      if(notice)notice.textContent='تعذر تحميل بيانات الزيارات: '+(error?.message||String(error)||'خطأ غير معروف')+'. لم يتم عرض أرقام تقديرية.';
       if($('visitorsChart'))$('visitorsChart').replaceChildren();
       if($('visitorsChartLabels'))$('visitorsChartLabels').replaceChildren();
       if($('visitorsChartNotice'))$('visitorsChartNotice').textContent='لا توجد بيانات متاحة للرسم حتى ينجح الاتصال بجدول الزيارات.';
