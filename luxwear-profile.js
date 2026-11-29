@@ -62,7 +62,7 @@ if(root){
  change?.addEventListener('click',async()=>{
   const n=newPass?.value||'',c=confirmPass?.value||'';
   resetConfirmState();
-  if(!n||!c){say(msg,'من فضلك املأ الحقلين.');return;}if(n.length<12){say(msg,'كلمة المرور يجب ألا تقل عن 12 حرفًا.');return;}if(n!==c){say(msg,'كلمتا المرور غير متطابقتين.');if(confirmPass){confirmPass.style.borderColor='#c57979';confirmPass.style.boxShadow='0 0 0 2px rgba(197,121,121,.2)';}if(match){match.textContent='كلمتا المرور غير متطابقتين. يرجى التأكد.';match.style.display='block';match.className='notice password-match-error';}return;}
+  if(!n||!c){say(msg,'من فضلك املأ الحقلين.');return;}if(n.length<12){say(msg,'كلمة المرور يجب ألا تقل عن 12 حرفًا.');return;}if(n!==c){say(msg,'كلمتا المرور غير متطابقتين.');if(confirmPass){confirmPass.style.borderColor='#ff4545';confirmPass.style.boxShadow='0 0 0 3px rgba(255,69,69,.38)';}if(match){match.textContent='كلمتا المرور غير متطابقتين. يرجى التأكد.';match.style.display='block';match.className='notice password-match-error';}return;}
   change.disabled=true;say(msg,'جارٍ تحديث كلمة المرور...');
   try{const {error}=await supabase.auth.updateUser({password:n});if(error)throw error;say(msg,'');newPass.value='';confirmPass.value='';resetConfirmState();showPasswordSuccess();closeModal();}
   catch(e){say(msg,'تعذر تغيير كلمة المرور: '+(e?.message||'خطأ'));console.error(e);}finally{change.disabled=false;}
