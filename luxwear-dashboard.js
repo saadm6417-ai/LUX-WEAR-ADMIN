@@ -360,4 +360,66 @@ if (session) {
   supabase.auth.onAuthStateChange((event,nextSession)=>{
     if(event==='SIGNED_OUT'||!nextSession) location.replace('admin-login.html');
   });
+
+  // Followers report isolated module logic (does not alter visitor report).
+  const followersView=$('followers');
+  if(followersView){
+    const followerPlatforms=['facebook','instagram','tiktok','whatsapp'];
+    const followerLabel={facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok',whatsapp:'WhatsApp'};
+    let followerRows=[];
+    const followerNotice=$('followersNotice');
+    const fmtFollowers=n=>Number(n||0).toLocaleString('en-US');
+    function followerDate(v){return v?new Date(v).toLocaleDateString('en-GB'):'—';}
+    function followerRangeRows(){
+      const a=$('followersFrom')?.value,b=$('followersTo')?.value;
+      return followerRows.filter(r=>(!a||new Date(r.created_at)>=new Date(a+'T00:00:00'))&&(!b||new Date(r.created_at)<new Date(b+'T23:59:59.999')));
+    }
+    function renderFollowerReport(){
+      const rows=followerRangeRows().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+      const latest=followerRows.length?followerRows.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0]:null;
+      const first=rows[0],last=rows[rows.length-1];
+      let added=0,lost=0;
+      const platformLatest={};
+      for(const p of followerPlatforms){
+        const ordered=followerRows.filter(r=>r.platform===p).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+        platformLatest[p]=ordered[0]?.followers_count??null;
+        const period=followerRows.filter(r=>r.platform===p&&(! $('followersFrom')?.value||new Date(r.created_at)>=new Date($('followersFrom').value+'T00:00:00'))&&(! $('followersTo')?.value||new Date(r.created_at)<new Date($('followersTo').value+'T23:59:59.999'))).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+        if(period.length>1){const delta=period.at(-1).followers_count-period[0].followers_count;added+=Math.max(0,delta);lost+=Math.max(0,-delta);}
+        const el=$('f'+p.charAt(0).toUpperCase()+p.slice(1));
+        const dEl=$( 'f'+p.charAt(0).toUpperCase()+p.slice(1)+'Delta');
+        if(el)el.textContent=platformLatest[p]===null?'—':fmtFollowers(platformLatest[p]);
+        if(dEl){if(period.length>1){const d=period.at(-1).followers_count-period[0].followers_count;dEl.textContent=(d>0?'+':'')+fmtFollowers(d)+' خلال الفترة';dEl.style.color=d<0?'var(--red)':'var(--green)';}else dEl.textContent='سجل واحد أو لا توجد مقارنة';}
+      }
+      const total=latest?followerPlatforms.reduce((s,p)=>s+(latest[p+'_count']||0),0):null;
+      $('followersTotal').textContent=total===null?'—':fmtFollowers(total);
+      $('followersAdded').textContent=fmtFollowers(added);
+      $('followersLost').textContent=fmtFollowers(lost);
+      $('followersNet').textContent=fmtFollowers(added-lost);
+      const body=$('followersHistory');
+      const history=followerRows.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,30);
+      if(body)body.innerHTML=history.length?history.map(r=>'<tr><td>'+followerDate(r.created_at)+'</td>'+followerPlatforms.map(p=>'<td>'+fmtFollowers(r[p+'_count']??0)+'</td>').join('')+'<td>'+fmtFollowers(followerPlatforms.reduce((s,p)=>s+(r[p+'_count']||0),0))+'</td></tr>').join(''):'<tr><td colspan="6">لا توجد قراءات محفوظة بعد.</td></tr>';
+    }
+    async function loadFollowerSnapshots(){
+      if(followerNotice)followerNotice.textContent='جارٍ تحميل قراءات المتابعين...';
+      const {data,error}=await supabase.from('follower_snapshots').select('id,facebook_count,instagram_count,tiktok_count,whatsapp_count,created_at').order('created_at',{ascending:true});
+      if(error){if(followerNotice)followerNotice.textContent='تعذر قراءة جدول follower_snapshots. أنشئ الجدول باستخدام SQL المرفق ثم أعد تحميل الصفحة. التفاصيل: '+error.message;console.warn('followers snapshots',error);return;}
+      followerRows=(data||[]).map(r=>({...r,facebook:r.facebook_count,instagram:r.instagram_count,tiktok:r.tiktok_count,whatsapp:r.whatsapp_count}));
+      renderFollowerReport();
+      if(followerNotice)followerNotice.textContent='تم تحميل '+followerRows.length+' قراءة فعلية محفوظة. سجّل قراءة جديدة لتحديث المقارنة.';
+    }
+    $('followersApply')?.addEventListener('click',renderFollowerReport);
+    $('followersSave')?.addEventListener('click',async()=>{
+      const btn=$('followersSave');btn.disabled=true;
+      const values={};
+      for(const p of followerPlatforms){const v=$( 'follower'+p.charAt(0).toUpperCase()+p.slice(1)+'Input')?.value;if(v===''||v===undefined){if(followerNotice)followerNotice.textContent='أدخل أعداد المنصات الأربع قبل حفظ القراءة.';btn.disabled=false;return;}const n=Number(v);if(!Number.isInteger(n)||n<0){if(followerNotice)followerNotice.textContent='الأعداد يجب أن تكون أرقامًا صحيحة غير سالبة.';btn.disabled=false;return;}values[p+'_count']=n;}
+      const {data:{user}}=await supabase.auth.getUser();
+      const {error}=await supabase.from('follower_snapshots').insert({...values,created_by:user?.id});
+      if(error){if(followerNotice)followerNotice.textContent='تعذر حفظ القراءة: '+error.message;btn.disabled=false;return;}
+      followerPlatforms.forEach(p=>{const input=$('follower'+p.charAt(0).toUpperCase()+p.slice(1)+'Input');if(input)input.value='';});
+      if(followerNotice)followerNotice.textContent='تم حفظ القراءة بنجاح.';
+      await loadFollowerSnapshots();btn.disabled=false;
+    });
+    loadFollowerSnapshots();
+  }
+
 }
