@@ -3,7 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 export const supabase = createClient(
   'https://hxyxwvpipnlxjyyoptyb.supabase.co',
   'sb_publishable__jpC6S1gt3PYgGa-CLn_FA_1WdtqakK',
-  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: true } }
+  { auth: { persistSession: true, storage: sessionStorage, autoRefreshToken: true, detectSessionInUrl: true } }
 );
 
 export async function requireLuxAdmin() {
