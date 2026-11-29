@@ -170,20 +170,7 @@ if (session) {
     render(); updateReports(); renderNotifications();
   }
 
-  // Real month selector, replacing the previous demo alert.
-  const monthToolbar=document.querySelector('.month-toolbar');
-  const monthButton=$('monthBtn');
-  if (monthToolbar && monthButton && !$('reportMonth')) {
-    const monthInput=document.createElement('input');
-    monthInput.type='month'; monthInput.id='reportMonth';
-    const now=new Date(); monthInput.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-    monthInput.setAttribute('aria-label','تحديد شهر التقرير');
-    monthInput.style.cssText='background:#101215;color:var(--gold2);border:1px solid #53432d;border-radius:9px;padding:9px;max-width:160px';
-    monthButton.replaceWith(monthInput);
-    monthInput.addEventListener('change',updateReports);
-    updateReports();
-  }
-
+  // Month selector already initialized above; remove duplicate declaration.
   // Export filtered survey responses to a spreadsheet-friendly CSV file.
   if (surveySection && !$('surveyExport')) {
     const exportButton=document.createElement('button');
