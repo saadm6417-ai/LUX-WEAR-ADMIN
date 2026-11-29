@@ -1,4 +1,4 @@
-const CACHE_NAME='lux-wear-admin-v4';
+const CACHE_NAME='lux-wear-admin-v5';
 const APP_SHELL=['./','./index.html','./admin-login.html','./admin-dashboard.html','./luxwear-supabase.js','./luxwear-login.js','./luxwear-dashboard.js','./luxwear-store.js','./luxwear-profile.js','./luxwear-employees.js','./luxwear-editors.js','./manifest.webmanifest','./icons/luxwear-icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
