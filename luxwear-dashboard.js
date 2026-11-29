@@ -60,7 +60,7 @@ if (session) {
     detail.classList.add('open');
     detail.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
-  const monthPicker = document.createElement('input'); monthPicker.type='month'; monthPicker.id='reportMonth'; monthPicker.style.cssText='position:absolute;opacity:0;width:1px;height:1px;pointer-events:none'; const monthToolbar=document.querySelector('.month-toolbar'); const monthButton=$('monthBtn'); if(monthToolbar&&!$('reportMonth')) monthToolbar.appendChild(monthPicker); const now=new Date(); monthPicker.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'); monthButton?.addEventListener('click',()=>{monthPicker.focus();try{monthPicker.showPicker()}catch{monthPicker.click()}}); monthPicker.addEventListener('change',()=>{updateReports();const range=currentMonthRange();if(range){const from=$('visitorFrom'),to=$('visitorTo');if(from)from.value=localDateInput(range.start);if(to)to.value=localDateInput(new Date(range.end.getTime()-86400000));loadVisitorAnalytics(range.start,range.end);}});
+  const monthPicker = document.createElement('input'); monthPicker.type='month'; monthPicker.id='reportMonth'; monthPicker.style.cssText='position:absolute;opacity:0;width:1px;height:1px;pointer-events:none'; const monthToolbar=document.querySelector('.month-toolbar'); const monthButton=$('monthBtn'); if(monthToolbar&&!$('reportMonth')) monthToolbar.appendChild(monthPicker); const now=new Date(); monthPicker.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'); monthButton?.addEventListener('click',()=>{monthPicker.focus();try{monthPicker.showPicker()}catch{monthPicker.click()}}); monthPicker.addEventListener('change',()=>updateReports());
   function currentMonthRange() {
     const month = $('reportMonth')?.value;
     if (!month) return null;
@@ -105,111 +105,6 @@ if (session) {
     const monthLabel = document.querySelector('.month-toolbar .month');
     if (monthLabel) monthLabel.textContent = range ? 'التقرير الشهري · '+new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric'}).format(range.start) : 'كل الفترات';
   }
-  // Website analytics: page views are recorded by the public-site tracking script.
-  function localDateInput(date) {
-    const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
-    return y+'-'+m+'-'+d;
-  }
-  function setVisitorNumbers(uniqueVisitors,sessions,pageViews,updateHome=true) {
-    const homeStats=$('home')?.querySelectorAll('.stats .stat .num');
-    if(updateHome&&homeStats?.[0])homeStats[0].textContent=uniqueVisitors;
-    const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
-    if(stats?.[0])stats[0].textContent=uniqueVisitors;
-    if(stats?.[1])stats[1].textContent=sessions;
-    if(stats?.[2])stats[2].textContent=pageViews;
-    if(stats?.[3])stats[3].textContent='غير متاح';
-  }
-  function renderVisitorsChart(rows,range) {
-    const chart=$('visitorsChart'),labels=$('visitorsChartLabels'),note=$('visitorsChartNotice');
-    if(!chart||!labels||!range)return;
-    const days=new Date(range.end.getFullYear(),range.end.getMonth(),0).getDate();
-    const counts=Array(days).fill(0);
-    for(const row of rows){
-      const date=new Date(row.created_at);
-      if(Number.isNaN(date.getTime()))continue;
-      const cairoDay=Number(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',day:'numeric'}).format(date));
-      if(cairoDay>=1&&cairoDay<=days)counts[cairoDay-1]++;
-    }
-    const max=Math.max(1,...counts);
-    chart.replaceChildren();
-    counts.forEach((count,index)=>{
-      const bar=document.createElement('div');
-      bar.className='bar';bar.style.height=(count?Math.max(4,count/max*100):2)+'%';
-      bar.title=(index+1)+' · '+count+' مشاهدة';
-      chart.appendChild(bar);
-    });
-    labels.replaceChildren();
-    for(let day=1;day<=days;day+=5){const label=document.createElement('span');label.textContent=String(day);labels.appendChild(label);}
-    if(days>1&&days%5!==1){const label=document.createElement('span');label.textContent=String(days);labels.appendChild(label);}
-    if(note)note.textContent='مشاهدات الصفحات يوميًا خلال '+new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric'}).format(range.start)+'.';
-  }
-  let visitorRequestId=0;
-  function isCurrentMonthSelection(start,end) {
-    const range=currentMonthRange();
-    return !!(range&&start&&end&&start.getTime()===range.start.getTime()&&end.getTime()===range.end.getTime());
-  }
-  async function loadVisitorAnalytics(start,end) {
-    const requestId=++visitorRequestId;
-    const updateHome=isCurrentMonthSelection(start,end);
-    const notice=$('visitorsNotice');
-    if(notice)notice.textContent='جارٍ تحميل بيانات الزيارات الفعلية...';
-    setVisitorNumbers('—','—','—',updateHome);
-    const rows=[];let offset=0;const pageSize=1000;let truncated=false;
-    try{
-      while(true){
-        let query=supabase.from('website_page_views')
-          .select('visitor_id,session_id,page_path,created_at')
-          .order('created_at',{ascending:true})
-          .range(offset,offset+pageSize-1);
-        if(start)query=query.gte('created_at',start.toISOString());
-        if(end)query=query.lt('created_at',end.toISOString());
-        const {data,error}=await query;
-        if(error)throw error;
-        const batch=data||[];rows.push(...batch);
-        if(batch.length<pageSize)break;
-        offset+=pageSize;
-        if(offset>=50000){truncated=true;break;}
-      }
-      if(requestId!==visitorRequestId)return;
-      const visitors=new Set(rows.map(r=>r.visitor_id).filter(Boolean)).size;
-      const sessions=new Set(rows.map(r=>r.session_id).filter(Boolean)).size;
-      setVisitorNumbers(String(visitors),String(sessions),String(rows.length),updateHome);
-      const monthRange=currentMonthRange();
-      if(updateHome&&monthRange)
-        renderVisitorsChart(rows,monthRange);
-      else {
-        if($('visitorsChart'))$('visitorsChart').replaceChildren();
-        if($('visitorsChartLabels'))$('visitorsChartLabels').replaceChildren();
-        if($('visitorsChartNotice'))$('visitorsChartNotice').textContent='الرسم الرئيسي يعرض حركة الشهر المحدد من اختيار الشهر أعلى لوحة التحكم.';
-      }
-      if(notice)notice.textContent=(truncated?'تم تحميل أول 50,000 سجل فقط؛ ضيّق الفترة لعرض تقرير كامل. ':'تم تحميل البيانات بنجاح. ')+
-        'الزوار الفريدون يُحسبون بمعرّف مجهول، والجلسات بمعرّف جلسة، ومشاهدات الصفحات بعدد السجلات.';
-      if(truncated&&$('visitorsChartNotice'))$('visitorsChartNotice').textContent='الرسم مبني على أول 50,000 سجل فقط؛ ضيّق الفترة للحصول على إجمالي كامل.';
-    }catch(error){
-      if(requestId!==visitorRequestId)return;
-      console.error('LUX WEAR website analytics:',error);
-      setVisitorNumbers('—','—','—',updateHome);
-      if(notice)notice.textContent='تعذر تحميل بيانات الزيارات: '+(error?.message||String(error)||'خطأ غير معروف')+'. لم يتم عرض أرقام تقديرية.';
-      if($('visitorsChart'))$('visitorsChart').replaceChildren();
-      if($('visitorsChartLabels'))$('visitorsChartLabels').replaceChildren();
-      if($('visitorsChartNotice'))$('visitorsChartNotice').textContent='لا توجد بيانات متاحة للرسم حتى ينجح الاتصال بجدول الزيارات.';
-    }
-  }
-  function initVisitorAnalytics() {
-    const from=$('visitorFrom'),to=$('visitorTo'),button=$('visitorFilter');
-    const range=currentMonthRange();
-    if(from&&range)from.value=localDateInput(range.start);
-    if(to&&range)to.value=localDateInput(new Date(range.end.getTime()-86400000));
-    button?.addEventListener('click',()=>{
-      const reportNotice=$('visitorsNotice');
-      if(!from?.value||!to?.value){if(reportNotice)reportNotice.textContent='حدد تاريخ البداية والنهاية أولاً.';return;}
-      const start=new Date(from.value+'T00:00:00');
-      const end=new Date(to.value+'T00:00:00');end.setDate(end.getDate()+1);
-      if(end<=start){if(reportNotice)reportNotice.textContent='تاريخ النهاية يجب أن يكون مساويًا لتاريخ البداية أو بعده.';return;}
-      loadVisitorAnalytics(start,end);
-    });
-  }
-
   function renderNotifications() {
     const panel = $('notifications');
     if (!panel) return;
@@ -295,7 +190,7 @@ if (session) {
         return (!q||(String(r.customer_name||'')+' '+String(r.phone||'')).toLowerCase().includes(q))&&(!start||d>=start)&&(!end||d<=end);
       });
       const headers=['التاريخ','الوقت','اسم العميل','الهاتف',...questions,'الحالة'];
-      const safeCsv=value=>{let s=String(value??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+      const safeCsv=value=>{let s=String(value??'');if(/^[\\s]*[=+\\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
       const csv=[headers,...rows.map(r=>[new Date(r.created_at).toLocaleDateString('en-CA'),new Date(r.created_at).toLocaleTimeString('en-GB'),r.customer_name,r.phone,...questions.map((_,i)=>answerAt(r.answers,i)),r.status||'pending'])]
         .map(row=>row.map(safeCsv).join(',')).join('\r\n');
       const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
@@ -323,9 +218,6 @@ if (session) {
   from?.addEventListener('change',render);
   to?.addEventListener('change',render);
   loadReviews();
-  initVisitorAnalytics();
-  const initialVisitorRange=currentMonthRange();
-  if(initialVisitorRange)loadVisitorAnalytics(initialVisitorRange.start,initialVisitorRange.end);
 
   // A user-triggered JSON backup of the operational tables visible to this admin.
   const home=$('home');
@@ -337,7 +229,7 @@ if (session) {
     monthToolbar?.insertAdjacentElement('afterend',backup);
     backup.addEventListener('click',async()=>{
       backup.disabled=true; backup.textContent='جارٍ تجهيز النسخة...';
-      const tables=['luxwear_content','customer_reviews','store_hours','care_guides','site_settings','website_page_views'];
+      const tables=['luxwear_content','customer_reviews','store_hours','care_guides','site_settings'];
       const snapshot={brand:'LUX WEAR',created_at:new Date().toISOString(),tables:{}};
       const errors=[];
       try {
