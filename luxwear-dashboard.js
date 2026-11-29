@@ -111,9 +111,7 @@ if (session) {
     return y+'-'+m+'-'+d;
   }
   function setVisitorNumbers(uniqueVisitors,sessions,pageViews) {
-    const homeStats=$('home')?.querySelectorAll('.stats .stat .num');
-    if(homeStats?.[0])homeStats[0].textContent=uniqueVisitors;
-    const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
+const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
     if(stats?.[0])stats[0].textContent=uniqueVisitors;
     if(stats?.[1])stats[1].textContent=sessions;
     if(stats?.[2])stats[2].textContent=pageViews;
