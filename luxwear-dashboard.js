@@ -169,7 +169,11 @@ if (session) {
       const monthRange=currentMonthRange();
       if(monthRange&&start&&end&&start.getTime()===monthRange.start.getTime()&&end.getTime()===monthRange.end.getTime())
         renderVisitorsChart(rows,monthRange);
-      else renderVisitorsChart(rows,{start:start||new Date(rows[0]?.created_at||Date.now()),end:end||new Date()});
+      else {
+        if($('visitorsChart'))$('visitorsChart').replaceChildren();
+        if($('visitorsChartLabels'))$('visitorsChartLabels').replaceChildren();
+        if($('visitorsChartNotice'))$('visitorsChartNotice').textContent='الرسم الرئيسي يعرض حركة الشهر المحدد من اختيار الشهر أعلى لوحة التحكم.';
+      }
       if(notice)notice.textContent=(truncated?'تم تحميل أول 50,000 سجل فقط؛ ضيّق الفترة لعرض تقرير كامل. ':'تم تحميل البيانات بنجاح. ')+
         'الزوار الفريدون يُحسبون بمعرّف مجهول، والجلسات بمعرّف جلسة، ومشاهدات الصفحات بعدد السجلات.';
       if(truncated&&$('visitorsChartNotice'))$('visitorsChartNotice').textContent='الرسم مبني على أول 50,000 سجل فقط؛ ضيّق الفترة للحصول على إجمالي كامل.';
@@ -188,10 +192,11 @@ if (session) {
     if(from&&range)from.value=localDateInput(range.start);
     if(to&&range)to.value=localDateInput(new Date(range.end.getTime()-86400000));
     button?.addEventListener('click',()=>{
-      if(!from?.value||!to?.value){if(notice)notice.textContent='حدد تاريخ البداية والنهاية أولاً.';return;}
+      const reportNotice=$('visitorsNotice');
+      if(!from?.value||!to?.value){if(reportNotice)reportNotice.textContent='حدد تاريخ البداية والنهاية أولاً.';return;}
       const start=new Date(from.value+'T00:00:00');
       const end=new Date(to.value+'T00:00:00');end.setDate(end.getDate()+1);
-      if(end<=start){if(notice)notice.textContent='تاريخ النهاية يجب أن يكون مساويًا لتاريخ البداية أو بعده.';return;}
+      if(end<=start){if(reportNotice)reportNotice.textContent='تاريخ النهاية يجب أن يكون مساويًا لتاريخ البداية أو بعده.';return;}
       loadVisitorAnalytics(start,end);
     });
   }
