@@ -29,7 +29,11 @@ create policy "Public can record website page views"
     and session_id is not null
     and char_length(page_path) between 1 and 512
     and left(page_path, 1) = '/'
+    and position('?' in page_path) = 0
+    and position('#' in page_path) = 0
     and (referrer_host is null or char_length(referrer_host) <= 255)
+    and created_at >= now() - interval '5 minutes'
+    and created_at <= now() + interval '1 minute'
   );
 
 drop policy if exists "LUX WEAR admins can read website page views" on public.website_page_views;
@@ -45,5 +49,7 @@ create policy "LUX WEAR admins can read website page views"
     )
   );
 
-grant insert on public.website_page_views to anon, authenticated;
+revoke all on public.website_page_views from anon, authenticated;
+grant insert (visitor_id, session_id, page_path, referrer_host)
+  on public.website_page_views to anon, authenticated;
 grant select on public.website_page_views to authenticated;
