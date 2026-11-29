@@ -1,7 +1,7 @@
 import { supabase, requireLuxAdmin } from './luxwear-supabase.js';
 const session=await requireLuxAdmin();if(!session)throw new Error('Admin session required');
 const root=document.getElementById('profile');if(!root)throw new Error('Profile section missing');
-const inputs=root.querySelectorAll('input[placeholder]');const name=inputs[0],phone=inputs[1],email=inputs[2],save=root.querySelector('button.primary');
+const name=root.querySelector('input[placeholder="اسم المدير"]'),phone=root.querySelector('input[placeholder="رقم الهاتف"]'),email=root.querySelector('input[placeholder="البريد الإلكتروني"]'),save=root.querySelector('.profile-actions button.primary');
 const note=document.createElement('div');note.className='notice';save.insertAdjacentElement('afterend',note);
 const {data:{user},error}=await supabase.auth.getUser();let avatarUrl=user?.user_metadata?.avatar_url||'';let avatarPath=user?.user_metadata?.avatar_path||'';
 if(error)note.textContent='تعذر تحميل بيانات الحساب: '+error.message;else{name.value=user.user_metadata?.full_name||user.user_metadata?.name||'';phone.value=user.user_metadata?.phone||'';email.value=user.email||'';}
