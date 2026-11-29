@@ -56,6 +56,7 @@ if (session) {
     detail.classList.add('open');
     detail.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
+  const monthPicker = document.createElement('input'); monthPicker.type='month'; monthPicker.id='reportMonth'; monthPicker.style.cssText='position:absolute;opacity:0;width:1px;height:1px;pointer-events:none'; const monthToolbar=document.querySelector('.month-toolbar'); const monthButton=$('monthBtn'); if(monthToolbar&&!$('reportMonth')) monthToolbar.appendChild(monthPicker); const now=new Date(); monthPicker.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'); monthButton?.addEventListener('click',()=>{monthPicker.focus();try{monthPicker.showPicker()}catch{monthPicker.click()}}); monthPicker.addEventListener('change',()=>updateReports());
   function currentMonthRange() {
     const month = $('reportMonth')?.value;
     if (!month) return null;
