@@ -18,29 +18,37 @@ if(root){
   user=data?.user;
   if(!user){say(note,'انتهت جلسة الحساب. يرجى تسجيل الدخول.');location.replace('./admin-login.html');}
   else{
-   const m=user.user_metadata||{};
-   if(name)name.value=m.full_name||m.name||m.display_name||'';
-   if(phone)phone.value=m.phone||m.phone_number||'';
-   if(email)email.value=user.email||'';
-   avatarUrl=m.avatar_url||m.picture||'';avatarPath=m.avatar_path||'';
-   say(note,'تم تحميل بيانات الحساب.');
+   const {data:admin,error:adminError}=await supabase.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
+   if(adminError||!admin){say(note,'بيانات الحساب غير معتمدة في قاعدة البيانات.');location.replace('./admin-login.html?access=denied');return;}
+   // Only display confirmed Auth email; don't expose metadata values that aren't verified database-backed fields.
+   if(name)name.value='';
+   if(phone)phone.value='';
+   if(email)email.value=user.email_confirmed_at?user.email||'':'';
+   avatarUrl='';avatarPath='';
+   say(note,user.email_confirmed_at?'تم تحميل البريد المعتمد للحساب.':'البريد الإلكتروني لم يتم تأكيده.');
   }
- }catch(e){say(note,'تعذر تحميل البيانات: '+(e?.message||'خطأ'));console.error(e);}
+ }catch(e){say(note,'تعذر تحميل بيانات الحساب المعتمدة: '+(e?.message||'خطأ'));console.error(e);}
 
  const passkeyEnroll=document.createElement('button');passkeyEnroll.type='button';passkeyEnroll.textContent='تسجيل الدخول بالبصمة أو الوجه لهذا الجهاز';passkeyEnroll.style.cssText='margin:12px 0 0;padding:12px;border:1px solid #c6a36a;border-radius:10px;background:#24211b;color:#e1c38e;width:100%;flex:0 0 100%;order:99;font-weight:700;cursor:pointer';const profileActions=root.querySelector('.profile-actions');if(profileActions)profileActions.appendChild(passkeyEnroll);passkeyEnroll.addEventListener('click',async()=>{passkeyEnroll.disabled=true;try{const {data,error}=await supabase.auth.registerPasskey();if(error)throw error;}catch(e){console.warn('Passkey enrollment failed:',e);}finally{passkeyEnroll.disabled=false;}}); renderAvatar();
  avatarBtn?.addEventListener('click',()=>document.querySelector('#nav button[data-view="profile"]')?.click());
  save?.addEventListener('click',async()=>{
   if(!user)return;
   const nextEmail=email?.value.trim().toLowerCase()||user.email||'';
-  if(nextEmail!==user.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)){say(note,'صيغة البريد الإلكتروني غير صحيحة.');return;}
-  save.disabled=true;say(note,'جارٍ حفظ البيانات...');
-  try{
-   const payload={data:{full_name:name?.value.trim()||'',name:name?.value.trim()||'',phone:phone?.value.trim()||''}};
-   if(nextEmail!==user.email)payload.email=nextEmail;
-   const {data,error}=await supabase.auth.updateUser(payload,nextEmail!==user.email?{emailRedirectTo:'https://saadm6417-ai.github.io/LUX-WEAR-ADMIN/admin-dashboard.html'}:{});if(error)throw error;
-   user=data.user||user;say(note,'تم حفظ البيانات بنجاح. إذا غيّرت البريد، قد يلزم تأكيده عبر الرسالة.');
-  }catch(e){say(note,'تعذر حفظ البيانات: '+(e?.message||'خطأ'));console.error(e);}finally{save.disabled=false;}
+  if(nextEmail!==user.email){
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextEmail)){say(note,'صيغة البريد الإلكتروني غير صحيحة.');return;}
+   save.disabled=true;say(note,'جارٍ طلب تغيير البريد...');
+   try{
+    const {error}=await supabase.auth.updateUser({email:nextEmail},{emailRedirectTo:'https://saadm6417-ai.github.io/LUX-WEAR-ADMIN/admin-dashboard.html'});
+    if(error)throw error;
+    if(email)email.value=user.email||'';
+    say(note,'تم إرسال طلب تأكيد تغيير البريد. سيظل البريد الحالي كما هو حتى إتمام التأكيد من الرسالة.');
+   }catch(e){say(note,'لم يتم تغيير البريد: '+(e?.message||'خطأ'));console.error(e);}
+   finally{save.disabled=false;}
+   return;
+  }
+  say(note,'لا توجد بيانات أخرى موثقة في قاعدة البيانات لتعديلها هنا.');
  });
+
  photoInput?.addEventListener('change',async()=>{
   const file=photoInput.files?.[0];if(!file)return;
   if(!file.type.startsWith('image/')){say(photoNotice,'اختر صورة صالحة.');return;}
