@@ -1,5 +1,6 @@
-import { supabase, requireLuxAdmin } from './luxwear-supabase.js';
-const session=await requireLuxAdmin();if(!session)throw new Error('Admin session required');
+import { supabase } from './luxwear-supabase.js';
+const {data:{session},error:sessionError}=await supabase.auth.getSession();
+if(sessionError||!session){location.replace('admin-login.html');}
 const root=document.getElementById('profile');if(!root)throw new Error('Profile section missing');
 const name=root.querySelector('input[placeholder="اسم المدير"]'),phone=root.querySelector('input[placeholder="رقم الهاتف"]'),email=root.querySelector('input[placeholder="البريد الإلكتروني"]'),save=root.querySelector('.profile-actions button.primary');
 const note=document.createElement('div');note.className='notice';save.insertAdjacentElement('afterend',note);
