@@ -8,8 +8,8 @@ if (session) {
   logout?.addEventListener('click', async event => {
     event.preventDefault(); event.stopImmediatePropagation();
     logout.disabled=true; logout.textContent='جارٍ تسجيل الخروج...';
-    try { await supabase.auth.signOut(); } catch(err) { console.error('Logout error:',err); }
-    finally { location.replace('./admin-login.html?logout=1'); }
+    try { const {error}=await supabase.auth.signOut(); if(error) console.error('Logout error:',error); } catch(err) { console.error('Logout error:',err); }
+    finally { sessionStorage.clear(); location.replace('./admin-login.html?logout=1'); }
   }, true);
 
   const surveySection = $('surveys');
