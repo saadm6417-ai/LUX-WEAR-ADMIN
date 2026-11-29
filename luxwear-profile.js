@@ -23,6 +23,9 @@ if(root){
    // Restore the account profile fields from the same Auth user (stable user_id after email change).
    const m=user.user_metadata||{};
    if(name)name.value=m.full_name||m.name||m.display_name||'';
+   const greeting=document.getElementById('welcomeGreeting');
+   const displayName=(m.full_name||m.name||m.display_name||name?.value||'').trim();
+   if(greeting){const hour=new Date().getHours();greeting.textContent=(hour>=5&&hour<12?'صباح الخير يا ':'مساء الخير يا ')+(displayName||'');}
    if(phone)phone.value=m.phone||m.phone_number||'';
    if(email)email.value=user.email||'';
    avatarUrl=m.avatar_url||m.picture||'';avatarPath=m.avatar_path||'';
