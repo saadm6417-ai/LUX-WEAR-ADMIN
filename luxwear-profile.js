@@ -30,6 +30,7 @@ if(root){
    if(email)email.value=user.email||'';
    avatarUrl=m.avatar_url||m.picture||'';avatarPath=m.avatar_path||'';
    say(note,'تم تحميل بيانات الملف الشخصي للحساب.');
+   }
   }
  }catch(e){say(note,'تعذر تحميل بيانات الحساب المعتمدة: '+(e?.message||'خطأ'));console.error(e);}
 
