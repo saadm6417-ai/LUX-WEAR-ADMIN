@@ -95,4 +95,3 @@ if(root){
  });
  document.querySelectorAll('[data-eye]').forEach(btn=>{const eye='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';const eyeOff='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';btn.innerHTML=eye;btn.addEventListener('click',()=>{const f=$(btn.dataset.eye);if(!f)return;f.type=f.type==='password'?'text':'password';btn.innerHTML=f.type==='text'?eyeOff:eye;btn.setAttribute('aria-label',f.type==='text'?'إخفاء كلمة المرور':'إظهار كلمة المرور');});});
  }
-}
