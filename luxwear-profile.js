@@ -56,13 +56,15 @@ if(root){
  const closeModal=()=>{modal?.classList.remove('open');modal?.setAttribute('aria-hidden','true');};
  open?.addEventListener('click',()=>{say(msg,'');if(modal){modal.classList.add('open');modal.setAttribute('aria-hidden','false');newPass?.focus();}});
  close?.addEventListener('click',closeModal);modal?.addEventListener('click',e=>{if(e.target===modal)closeModal();});
- function checkMatch(){if(!match||!newPass||!confirmPass)return false;const a=newPass.value,b=confirmPass.value;if(!a&&!b){match.textContent='';return false;}if(!b){match.textContent='أعد كتابة كلمة المرور للتأكيد.';match.className='notice';return false;}if(a===b){match.textContent='كلمتا المرور متطابقتان.';match.className='notice password-match-ok';return true;}match.textContent='كلمتا المرور غير متطابقتين.';match.className='notice password-match-error';return false;}
- newPass?.addEventListener('input',checkMatch);confirmPass?.addEventListener('input',checkMatch);
+ function resetConfirmState(){if(confirmPass){confirmPass.style.borderColor='';confirmPass.style.boxShadow='';}if(match){match.textContent='';match.style.display='none';}}
+ function showPasswordSuccess(){const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);';overlay.innerHTML='<div style="width:min(390px,100%);padding:28px 22px;border-radius:20px;text-align:center;background:linear-gradient(145deg,#202124,#151619);border:1px solid rgba(198,163,106,.55);box-shadow:0 24px 80px #0009;color:#f1eee8"><div style="width:64px;height:64px;margin:0 auto 15px;border-radius:50%;display:grid;place-items:center;background:rgba(107,183,154,.14);color:#6bb79a;font-size:34px">✓</div><h3 style="margin:0 0 10px;color:#e1c38e;font-size:19px">تم بنجاح</h3><p style="margin:0;color:#ddd;line-height:1.8;font-size:14px">تم حفظ كلمة المرور الجديدة بنجاح.</p><button type="button" style="margin-top:22px;padding:10px 28px;border-radius:10px;border:1px solid #c6a36a;background:#c6a36a;color:#16120c;font-weight:bold">حسنًا</button></div>';overlay.querySelector('button').addEventListener('click',()=>overlay.remove());overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});document.body.appendChild(overlay);}
+ newPass?.addEventListener('input',resetConfirmState);confirmPass?.addEventListener('input',resetConfirmState);
  change?.addEventListener('click',async()=>{
   const n=newPass?.value||'',c=confirmPass?.value||'';
-  if(!n||!c){say(msg,'من فضلك املأ الحقلين.');return;}if(n.length<12){say(msg,'كلمة المرور يجب ألا تقل عن 12 حرفًا.');return;}if(n!==c){say(msg,'كلمتا المرور غير متطابقتين.');checkMatch();return;}
+  resetConfirmState();
+  if(!n||!c){say(msg,'من فضلك املأ الحقلين.');return;}if(n.length<12){say(msg,'كلمة المرور يجب ألا تقل عن 12 حرفًا.');return;}if(n!==c){say(msg,'كلمتا المرور غير متطابقتين.');if(confirmPass){confirmPass.style.borderColor='#c57979';confirmPass.style.boxShadow='0 0 0 2px rgba(197,121,121,.2)';}if(match){match.textContent='كلمتا المرور غير متطابقتين. يرجى التأكد.';match.style.display='block';match.className='notice password-match-error';}return;}
   change.disabled=true;say(msg,'جارٍ تحديث كلمة المرور...');
-  try{const {error}=await supabase.auth.updateUser({password:n});if(error)throw error;say(msg,'تم تغيير كلمة المرور بنجاح.');newPass.value='';confirmPass.value='';if(match)match.textContent='';}
+  try{const {error}=await supabase.auth.updateUser({password:n});if(error)throw error;say(msg,'');newPass.value='';confirmPass.value='';resetConfirmState();showPasswordSuccess();closeModal();}
   catch(e){say(msg,'تعذر تغيير كلمة المرور: '+(e?.message||'خطأ'));console.error(e);}finally{change.disabled=false;}
  });
  $('deleteProfilePhoto')?.addEventListener('click',async()=>{
