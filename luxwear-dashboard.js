@@ -105,6 +105,98 @@ if (session) {
     const monthLabel = document.querySelector('.month-toolbar .month');
     if (monthLabel) monthLabel.textContent = range ? 'التقرير الشهري · '+new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric'}).format(range.start) : 'كل الفترات';
   }
+  // Website analytics: page views are recorded by the public-site tracking script.
+  function localDateInput(date) {
+    const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
+    return y+'-'+m+'-'+d;
+  }
+  function setVisitorNumbers(uniqueVisitors,sessions,pageViews) {
+    const homeStats=$('home')?.querySelectorAll('.stats .stat .num');
+    if(homeStats?.[0])homeStats[0].textContent=uniqueVisitors;
+    const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
+    if(stats?.[0])stats[0].textContent=uniqueVisitors;
+    if(stats?.[1])stats[1].textContent=sessions;
+    if(stats?.[2])stats[2].textContent=pageViews;
+    if(stats?.[3])stats[3].textContent='غير متاح';
+  }
+  function renderVisitorsChart(rows,range) {
+    const chart=$('visitorsChart'),labels=$('visitorsChartLabels'),note=$('visitorsChartNotice');
+    if(!chart||!labels||!range)return;
+    const days=new Date(range.end.getFullYear(),range.end.getMonth(),0).getDate();
+    const counts=Array(days).fill(0);
+    for(const row of rows){
+      const date=new Date(row.created_at);
+      if(Number.isNaN(date.getTime()))continue;
+      const cairoDay=Number(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',day:'numeric'}).format(date));
+      if(cairoDay>=1&&cairoDay<=days)counts[cairoDay-1]++;
+    }
+    const max=Math.max(1,...counts);
+    chart.replaceChildren();
+    counts.forEach((count,index)=>{
+      const bar=document.createElement('div');
+      bar.className='bar';bar.style.height=(count?Math.max(4,count/max*100):2)+'%';
+      bar.title=(index+1)+' · '+count+' مشاهدة';
+      chart.appendChild(bar);
+    });
+    labels.replaceChildren();
+    for(let day=1;day<=days;day+=5){const label=document.createElement('span');label.textContent=String(day);labels.appendChild(label);}
+    if(days>1&&days%5!==1){const label=document.createElement('span');label.textContent=String(days);labels.appendChild(label);}
+    if(note)note.textContent='مشاهدات الصفحات يوميًا خلال '+new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric'}).format(range.start)+'.';
+  }
+  async function loadVisitorAnalytics(start,end) {
+    const notice=$('visitorsNotice');
+    if(notice)notice.textContent='جارٍ تحميل بيانات الزيارات الفعلية...';
+    setVisitorNumbers('—','—','—');
+    const rows=[];let offset=0;const pageSize=1000;let truncated=false;
+    try{
+      while(true){
+        let query=supabase.from('website_page_views')
+          .select('visitor_id,session_id,page_path,created_at')
+          .order('created_at',{ascending:true})
+          .range(offset,offset+pageSize-1);
+        if(start)query=query.gte('created_at',start.toISOString());
+        if(end)query=query.lt('created_at',end.toISOString());
+        const {data,error}=await query;
+        if(error)throw error;
+        const batch=data||[];rows.push(...batch);
+        if(batch.length<pageSize)break;
+        offset+=pageSize;
+        if(offset>=50000){truncated=true;break;}
+      }
+      const visitors=new Set(rows.map(r=>r.visitor_id).filter(Boolean)).size;
+      const sessions=new Set(rows.map(r=>r.session_id).filter(Boolean)).size;
+      setVisitorNumbers(String(visitors),String(sessions),String(rows.length));
+      const monthRange=currentMonthRange();
+      if(monthRange&&start&&end&&start.getTime()===monthRange.start.getTime()&&end.getTime()===monthRange.end.getTime())
+        renderVisitorsChart(rows,monthRange);
+      else renderVisitorsChart(rows,{start:start||new Date(rows[0]?.created_at||Date.now()),end:end||new Date()});
+      if(notice)notice.textContent=(truncated?'تم تحميل أول 50,000 سجل فقط؛ ضيّق الفترة لعرض تقرير كامل. ':'تم تحميل البيانات بنجاح. ')+
+        'الزوار الفريدون يُحسبون بمعرّف مجهول، والجلسات بمعرّف جلسة، ومشاهدات الصفحات بعدد السجلات.';
+      if(truncated&&$('visitorsChartNotice'))$('visitorsChartNotice').textContent='الرسم مبني على أول 50,000 سجل فقط؛ ضيّق الفترة للحصول على إجمالي كامل.';
+    }catch(error){
+      console.error('LUX WEAR website analytics:',error);
+      setVisitorNumbers('—','—','—');
+      if(notice)notice.textContent='تعذر تحميل بيانات الزيارات. تأكد من تشغيل ملف website-analytics-setup.sql في Supabase ومن صلاحية حساب الإدارة للقراءة. لم يتم عرض أرقام تقديرية.';
+      if($('visitorsChart'))$('visitorsChart').replaceChildren();
+      if($('visitorsChartLabels'))$('visitorsChartLabels').replaceChildren();
+      if($('visitorsChartNotice'))$('visitorsChartNotice').textContent='لا توجد بيانات متاحة للرسم حتى ينجح الاتصال بجدول الزيارات.';
+    }
+  }
+  function initVisitorAnalytics() {
+    const from=$('visitorFrom'),to=$('visitorTo'),button=$('visitorFilter');
+    const range=currentMonthRange();
+    if(from&&range)from.value=localDateInput(range.start);
+    if(to&&range)to.value=localDateInput(new Date(range.end.getTime()-86400000));
+    button?.addEventListener('click',()=>{
+      if(!from?.value||!to?.value){if(notice)notice.textContent='حدد تاريخ البداية والنهاية أولاً.';return;}
+      const start=new Date(from.value+'T00:00:00');
+      const end=new Date(to.value+'T00:00:00');end.setDate(end.getDate()+1);
+      if(end<=start){if(notice)notice.textContent='تاريخ النهاية يجب أن يكون مساويًا لتاريخ البداية أو بعده.';return;}
+      loadVisitorAnalytics(start,end);
+    });
+  }
+
+  
   function renderNotifications() {
     const panel = $('notifications');
     if (!panel) return;
@@ -218,8 +310,10 @@ if (session) {
   from?.addEventListener('change',render);
   to?.addEventListener('change',render);
   loadReviews();
-
-  // A user-triggered JSON backup of the operational tables visible to this admin.
+  initVisitorAnalytics();
+  const initialVisitorRange=currentMonthRange();
+  if(initialVisitorRange)loadVisitorAnalytics(initialVisitorRange.start,initialVisitorRange.end);
+// A user-triggered JSON backup of the operational tables visible to this admin.
   const home=$('home');
   if (home && ! $('luxBackupBtn')) {
     const backup=document.createElement('button');
