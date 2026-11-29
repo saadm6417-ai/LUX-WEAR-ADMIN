@@ -3,8 +3,7 @@
 -- followers_sync_secret (the x-sync-secret header value)
 -- Enable pg_cron and pg_net extensions if not already enabled.
 -- This job polls every 5 minutes. Ensure platform API permissions/tokens are valid.
-select cron.unschedule('luxwear-followers-sync-5min')
-where exists(select 1 from cron.job where jobname='luxwear-followers-sync-5min');
+select cron.unschedule(jobid) from cron.job where jobname='luxwear-followers-sync-5min';
 select cron.schedule(
   'luxwear-followers-sync-5min',
   '*/5 * * * *',
