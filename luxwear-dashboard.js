@@ -5,11 +5,12 @@ if (session) {
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const logout = $('logoutBtn');
-  logout?.addEventListener('click', async event => {
-    event.preventDefault(); event.stopImmediatePropagation();
-    logout.disabled=true; logout.textContent='جارٍ تسجيل الخروج...';
-    try { const {error}=await supabase.auth.signOut(); if(error) console.error('Logout error:',error); } catch(err) { console.error('Logout error:',err); }
-    finally { sessionStorage.clear(); location.replace('./admin-login.html?logout=1'); }
+  if (logout) logout.addEventListener('click', async event => {
+    event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+    logout.disabled = true;
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch (err) { console.warn('Logout:', err); }
+    try { sessionStorage.clear(); } catch (_) {}
+    location.replace('./admin-login.html?logout=1&v=20261129');
   }, true);
 
   const surveySection = $('surveys');
