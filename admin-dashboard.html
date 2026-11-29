@@ -171,16 +171,20 @@ const greeting=document.getElementById("welcomeGreeting");const hour=new Date().
 (function(){
  var n=document.getElementById('visitorsNotice');
  if(!n)return;
- setTimeout(async function(){
+ window.addEventListener('error',function(e){
+  if(n&&(/اختبار مستقل:|لم يبدأ ملف|فشل الفحص/.test(n.textContent)))
+   n.textContent='خطأ JavaScript: '+(e.message||'خطأ غير واضح')+' | '+(e.filename||'')+':'+(e.lineno||'');
+ });
+ window.addEventListener('unhandledrejection',function(e){
+  if(n&&(/اختبار مستقل:|لم يبدأ ملف|فشل الفحص/.test(n.textContent)))
+   n.textContent='خطأ Promise/استيراد: '+(e.reason&&e.reason.message?e.reason.message:String(e.reason));
+ });
+ setTimeout(function(){
   if(!n.textContent.includes('اختبار مستقل: مراقبة تشغيل تقرير الزوار'))return;
-  n.textContent='اختبار مستقل: فحص وصول ملف لوحة الإدارة...';
-  try{
-   var response=await fetch('./luxwear-dashboard.js?direct-check-20261129-'+Date.now(),{cache:'no-store'});
-   var source=await response.text();
-   if(!response.ok)n.textContent='فشل طلب ملف لوحة الإدارة: HTTP '+response.status+'؛ المسار أو النشر يحتاج مراجعة.';
-   else if(source.includes('window.__luxVisitorsModuleStarted=true;'))n.textContent='الملف وصل بنجاح (HTTP '+response.status+') ومحتوى بدء التشغيل موجود؛ المشكلة على الأرجح في تشغيل module أو أحد الاستيرادات.';
-   else n.textContent='الملف وصل (HTTP '+response.status+') لكن علامة بدء التشغيل غير موجودة في محتواه.';
-  }catch(error){n.textContent='فشل الفحص المستقل: '+(error&&error.message?error.message:'تعذر الوصول للملف');}
+  n.textContent='اختبار مستقل: التقاط خطأ تشغيل الوحدة...';
+  import('./luxwear-dashboard.js?v=visitor-analytics-hard-diagnostic-20261129d')
+   .then(function(){n.textContent='تم تشغيل وحدة لوحة الإدارة عبر الفحص الديناميكي.';})
+   .catch(function(e){n.textContent='خطأ تشغيل/استيراد الوحدة: '+(e&&e.message?e.message:String(e));});
  },8000);
 })();
 </script></body></html>
