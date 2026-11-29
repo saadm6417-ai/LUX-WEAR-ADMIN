@@ -36,7 +36,7 @@ if(root){
   try{
    const payload={data:{full_name:name?.value.trim()||'',name:name?.value.trim()||'',phone:phone?.value.trim()||''}};
    if(nextEmail!==user.email)payload.email=nextEmail;
-   const {data,error}=await supabase.auth.updateUser(payload);if(error)throw error;
+   const {data,error}=await supabase.auth.updateUser(payload,nextEmail!==user.email?{emailRedirectTo:'https://saadm6417-ai.github.io/LUX-WEAR-ADMIN/admin-dashboard.html'}:{});if(error)throw error;
    user=data.user||user;say(note,'تم حفظ البيانات بنجاح. إذا غيّرت البريد، قد يلزم تأكيده عبر الرسالة.');
   }catch(e){say(note,'تعذر حفظ البيانات: '+(e?.message||'خطأ'));console.error(e);}finally{save.disabled=false;}
  });
