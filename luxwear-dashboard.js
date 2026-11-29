@@ -1,4 +1,7 @@
 import { supabase, requireLuxAdmin } from './luxwear-supabase.js';
+window.__luxVisitorsModuleStarted=true;
+const visitorBootstrapNotice=document.getElementById('visitorsNotice');
+if(visitorBootstrapNotice)visitorBootstrapNotice.textContent='تم تشغيل لوحة الإدارة؛ جاري التحقق من الصلاحيات وتحميل التقرير...';
 
 // Capture logout clicks before view-specific handlers; do not depend on dashboard initialization.
 document.addEventListener('click', async event => {
@@ -174,7 +177,7 @@ const stats=$('visitors')?.querySelectorAll('.stats .stat .num');
     }catch(error){
       console.error('LUX WEAR website analytics:',error);
       setVisitorNumbers('—','—','—');
-      if(notice)notice.textContent='تعذر تحميل بيانات الزيارات. تأكد من تشغيل ملف website-analytics-setup.sql في Supabase ومن صلاحية حساب الإدارة للقراءة. لم يتم عرض أرقام تقديرية.';
+      if(notice)notice.textContent='تعذر تحميل بيانات الزيارات: '+(error?.message||error?.details||error?.code||'خطأ غير معروف')+'. راجع إعداد جدول website_page_views وصلاحيات القراءة في Supabase.';
       if($('visitorsChart'))$('visitorsChart').replaceChildren();
       if($('visitorsChartLabels'))$('visitorsChartLabels').replaceChildren();
       if($('visitorsChartNotice'))$('visitorsChartNotice').textContent='لا توجد بيانات متاحة للرسم حتى ينجح الاتصال بجدول الزيارات.';
