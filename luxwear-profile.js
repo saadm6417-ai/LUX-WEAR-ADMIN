@@ -20,12 +20,13 @@ if(root){
   else{
    const {data:admin,error:adminError}=await supabase.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
    if(adminError||!admin){say(note,'بيانات الحساب غير معتمدة في قاعدة البيانات.');location.replace('./admin-login.html?access=denied');return;}
-   // Only display confirmed Auth email; don't expose metadata values that aren't verified database-backed fields.
-   if(name)name.value='';
-   if(phone)phone.value='';
-   if(email)email.value=user.email_confirmed_at?user.email||'':'';
-   avatarUrl='';avatarPath='';
-   say(note,user.email_confirmed_at?'تم تحميل البريد المعتمد للحساب.':'البريد الإلكتروني لم يتم تأكيده.');
+   // Restore the account profile fields from the same Auth user (stable user_id after email change).
+   const m=user.user_metadata||{};
+   if(name)name.value=m.full_name||m.name||m.display_name||'';
+   if(phone)phone.value=m.phone||m.phone_number||'';
+   if(email)email.value=user.email||'';
+   avatarUrl=m.avatar_url||m.picture||'';avatarPath=m.avatar_path||'';
+   say(note,'تم تحميل بيانات الملف الشخصي للحساب.');
   }
  }catch(e){say(note,'تعذر تحميل بيانات الحساب المعتمدة: '+(e?.message||'خطأ'));console.error(e);}
 
@@ -34,10 +35,12 @@ if(root){
  save?.addEventListener('click',async()=>{
   if(!user)return;
   const nextEmail=email?.value.trim().toLowerCase()||user.email||'';
+  const profilePayload={data:{full_name:name?.value.trim()||'',name:name?.value.trim()||'',phone:phone?.value.trim()||''}};
   if(nextEmail!==user.email){
    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextEmail)){say(note,'صيغة البريد الإلكتروني غير صحيحة.');return;}
    save.disabled=true;say(note,'جارٍ طلب تغيير البريد...');
    try{
+    const {error:profileError}=await supabase.auth.updateUser(profilePayload);if(profileError)throw profileError;
     const {error}=await supabase.auth.updateUser({email:nextEmail},{emailRedirectTo:'https://saadm6417-ai.github.io/LUX-WEAR-ADMIN/admin-dashboard.html'});
     if(error)throw error;
     if(email)email.value=user.email||'';
@@ -46,7 +49,10 @@ if(root){
    finally{save.disabled=false;}
    return;
   }
-  say(note,'لا توجد بيانات أخرى موثقة في قاعدة البيانات لتعديلها هنا.');
+  save.disabled=true;say(note,'جارٍ حفظ بيانات الملف الشخصي...');
+  try{const {data,error}=await supabase.auth.updateUser(profilePayload);if(error)throw error;user=data.user||user;say(note,'تم حفظ الاسم ورقم الهاتف بنجاح.');}
+  catch(e){say(note,'تعذر حفظ بيانات الملف الشخصي: '+(e?.message||'خطأ'));console.error(e);}
+  finally{save.disabled=false;}
  });
 
  photoInput?.addEventListener('change',async()=>{
