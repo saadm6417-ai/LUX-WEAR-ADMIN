@@ -328,7 +328,7 @@ if (session) {
     monthToolbar?.insertAdjacentElement('afterend',backup);
     backup.addEventListener('click',async()=>{
       backup.disabled=true; backup.textContent='جارٍ تجهيز النسخة...';
-      const tables=['luxwear_content','customer_reviews','store_hours','care_guides','site_settings'];
+      const tables=['luxwear_content','customer_reviews','store_hours','care_guides','site_settings','website_page_views'];
       const snapshot={brand:'LUX WEAR',created_at:new Date().toISOString(),tables:{}};
       const errors=[];
       try {
