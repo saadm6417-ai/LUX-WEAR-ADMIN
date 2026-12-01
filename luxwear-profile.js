@@ -42,14 +42,18 @@ if(root){
   const profilePayload={data:{full_name:name?.value.trim()||'',name:name?.value.trim()||'',phone:phone?.value.trim()||''}};
   if(nextEmail!==user.email){
    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextEmail)){say(note,'صيغة البريد الإلكتروني غير صحيحة.');return;}
-   save.disabled=true;say(note,'جارٍ طلب تغيير البريد...');
+   save.disabled=true;say(note,'جارٍ إرسال طلب تغيير البريد...');
    try{
-    const {error:profileError}=await supabase.auth.updateUser(profilePayload);if(profileError)throw profileError;
-    const {error}=await supabase.auth.updateUser({email:nextEmail},{emailRedirectTo:'https://saadm6417-ai.github.io/LUX-WEAR-ADMIN/admin-dashboard.html'});
+    // Submit email + profile metadata together to avoid separate auth update calls.
+    const {data,error}=await supabase.auth.updateUser(
+      {email:nextEmail,data:{full_name:name?.value.trim()||'',name:name?.value.trim()||'',phone:phone?.value.trim()||''}},
+      {emailRedirectTo:'https://saadm6417-ai.github.io/LUX-WEAR-ADMIN/admin-dashboard.html'}
+    );
     if(error)throw error;
-    if(email)email.value=user.email||'';
-    say(note,'تم إرسال طلب تأكيد تغيير البريد. سيظل البريد الحالي كما هو حتى إتمام التأكيد من الرسالة.');
-   }catch(e){say(note,'لم يتم تغيير البريد: '+(e?.message||'خطأ'));console.error(e);}
+    user=data.user||user;
+    if(email)email.value=nextEmail;
+    say(note,'تم إرسال طلب تغيير البريد إلى '+nextEmail+'. افتح رسالة التأكيد واتبع الرابط لإتمام التغيير. قد يتطلب الأمر تأكيد البريد الحالي والجديد حسب إعدادات الأمان.');
+   }catch(e){say(note,'لم يتم إرسال طلب تغيير البريد: '+(e?.message||'خطأ'));console.error(e);}
    finally{save.disabled=false;}
    return;
   }
