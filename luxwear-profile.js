@@ -41,7 +41,8 @@ if(root){
   const nextEmail=email?.value.trim().toLowerCase()||user.email||'';
   const profilePayload={data:{full_name:name?.value.trim()||'',name:name?.value.trim()||'',phone:phone?.value.trim()||''}};
   if(nextEmail!==user.email){
-   if(email){email.type='email';email.required=false;}\n   if(!nextEmail || (email && !email.checkValidity())){say(note,'من فضلك أدخل بريدًا إلكترونيًا صحيحًا.');return;}
+   if(email){email.type='email';email.required=false;
+   if(!nextEmail || (email && !email.checkValidity())){say(note,'من فضلك أدخل بريدًا إلكترونيًا صحيحًا.');return;}
    save.disabled=true;say(note,'جارٍ طلب تغيير البريد...');
    try{
     const {error:profileError}=await supabase.auth.updateUser(profilePayload);if(profileError)throw profileError;
