@@ -38,17 +38,16 @@ if(root){
  avatarBtn?.addEventListener('click',()=>document.querySelector('#nav button[data-view="profile"]')?.click());
  save?.addEventListener('click',async()=>{
   if(!user)return;
-  const nextEmail=email?.value.trim().toLowerCase()||user.email||'';
+  const nextEmail=(email?.value||'').trim();
+  const currentEmail=(user.email||'').trim();
   const profilePayload={data:{full_name:name?.value.trim()||'',name:name?.value.trim()||'',phone:phone?.value.trim()||''}};
-  if(nextEmail!==user.email){
-   if(email){email.type='email';email.required=false;
-   if(!nextEmail || (email && !email.checkValidity())){say(note,'من فضلك أدخل بريدًا إلكترونيًا صحيحًا.');return;}
+  if(nextEmail && nextEmail.toLowerCase()!==currentEmail.toLowerCase()){
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextEmail)){say(note,'من فضلك أدخل بريدًا إلكترونيًا صحيحًا.');return;}
    save.disabled=true;say(note,'جارٍ طلب تغيير البريد...');
    try{
     const {error:profileError}=await supabase.auth.updateUser(profilePayload);if(profileError)throw profileError;
     const {error}=await supabase.auth.updateUser({email:nextEmail},{emailRedirectTo:'https://saadm6417-ai.github.io/LUX-WEAR-ADMIN/admin-dashboard.html'});
     if(error)throw error;
-    if(email)email.value=user.email||'';
     say(note,'تم إرسال طلب تأكيد تغيير البريد. سيظل البريد الحالي كما هو حتى إتمام التأكيد من الرسالة.');
    }catch(e){say(note,'لم يتم تغيير البريد: '+(e?.message||'خطأ'));console.error(e);}
    finally{save.disabled=false;}
