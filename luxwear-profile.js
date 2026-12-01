@@ -41,7 +41,7 @@ if(root){
   const nextEmail=email?.value.trim().toLowerCase()||user.email||'';
   const profilePayload={data:{full_name:name?.value.trim()||'',name:name?.value.trim()||'',phone:phone?.value.trim()||''}};
   if(nextEmail!==user.email){
-   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextEmail)){say(note,'صيغة البريد الإلكتروني غير صحيحة.');return;}
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)){say(note,'صيغة البريد الإلكتروني غير صحيحة.');return;}
    save.disabled=true;say(note,'جارٍ إرسال طلب تغيير البريد...');
    try{
     // Submit email + profile metadata together to avoid separate auth update calls.
