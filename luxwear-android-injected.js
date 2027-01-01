@@ -161,7 +161,7 @@ import { App } from '@capacitor/app';
     if (document.getElementById('luxwear-native-refresh-indicator')) return;
     const indicator = document.createElement('div');
     indicator.id = 'luxwear-native-refresh-indicator';
-    indicator.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13m-5-6 5 6 5-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    indicator.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3L3 11m0-5v5h5M4 13a8 8 0 0 0 14.9 3L21 13m0 5v-5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     Object.assign(indicator.style, {
       position: 'fixed', top: '0', left: '50%', width: '42px', height: '42px',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -190,7 +190,7 @@ import { App } from '@capacitor/app';
       if (distance > 8) {
         const pull = Math.min(1, distance / 90);
         indicator.style.transform = 'translate(-50%,' + Math.max(-48, Math.min(18, distance * 0.48 - 58)) + 'px)';
-        svg.style.transform = 'rotate(' + (pull * 180) + 'deg)';
+        svg.style.transform = 'rotate(' + (pull * 360) + 'deg)';
         if (distance > 88) event.preventDefault();
       }
     }, { passive: false });
