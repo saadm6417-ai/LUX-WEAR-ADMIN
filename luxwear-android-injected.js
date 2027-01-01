@@ -192,7 +192,14 @@ import { App } from '@capacitor/app';
     const expired = backgroundAt && Date.now() - backgroundAt >= THREE_MINUTES;
     try { localStorage.removeItem(BACKGROUND_KEY); } catch (_) {}
 
-    if ((cold || expired) && authExists() && await credentialsSaved()) {
+    if (expired && authExists()) {
+      clearAuth();
+      if (!isLoginPage()) {
+        location.replace(loginUrl());
+        return true;
+      }
+    }
+    if (cold && authExists() && await credentialsSaved()) {
       clearAuth();
       if (!isLoginPage()) {
         location.replace(loginUrl());
