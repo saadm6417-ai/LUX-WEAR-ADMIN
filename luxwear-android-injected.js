@@ -150,14 +150,21 @@ import { App } from '@capacitor/app';
     if (document.getElementById('luxwear-native-refresh-indicator')) return;
     const indicator = document.createElement('div');
     indicator.id = 'luxwear-native-refresh-indicator';
-    indicator.textContent = 'اسحب للتحديث';
+    indicator.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13m-5-6 5 6 5-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     Object.assign(indicator.style, {
-      position: 'fixed', top: '8px', left: '50%', transform: 'translate(-50%,-70px)',
-      zIndex: '999999', padding: '10px 18px', borderRadius: '24px',
-      border: '1px solid #d49aa5', background: '#111215', color: '#f1d8dc',
-      font: '13px Tahoma,Arial,sans-serif', boxShadow: '0 5px 22px #0008',
-      transition: 'transform .16s ease', pointerEvents: 'none'
+      position: 'fixed', top: '0', left: '50%', width: '42px', height: '42px',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      transform: 'translate(-50%,-58px)', zIndex: '999999',
+      borderRadius: '50%', border: '1px solid #d49aa5',
+      background: '#111215', color: '#f1d8dc',
+      boxShadow: '0 4px 18px #0007', transition: 'transform .16s ease',
+      pointerEvents: 'none', boxSizing: 'border-box'
     });
+    const svg = indicator.querySelector('svg');
+    Object.assign(svg.style, { width: '23px', height: '23px', display: 'block' });
+    const spinStyle = document.createElement('style');
+    spinStyle.textContent = '@keyframes luxwearRefreshSpin{to{transform:rotate(360deg)}}';
+    document.head.appendChild(spinStyle);
     document.body.appendChild(indicator);
 
     document.addEventListener('touchstart', event => {
@@ -169,9 +176,10 @@ import { App } from '@capacitor/app';
     document.addEventListener('touchmove', event => {
       if (!refreshArmed || refreshBusy || event.touches.length !== 1 || window.scrollY > 2) return;
       const distance = event.touches[0].clientY - refreshStartY;
-      if (distance > 12) {
-        indicator.textContent = distance > 88 ? 'اترك للتحديث' : 'اسحب للتحديث';
-        indicator.style.transform = 'translate(-50%,' + Math.min(18, distance * 0.22 - 45) + 'px)';
+      if (distance > 8) {
+        const pull = Math.min(1, distance / 90);
+        indicator.style.transform = 'translate(-50%,' + Math.max(-48, Math.min(18, distance * 0.48 - 58)) + 'px)';
+        svg.style.transform = 'rotate(' + (pull * 180) + 'deg)';
         if (distance > 88) event.preventDefault();
       }
     }, { passive: false });
@@ -182,17 +190,19 @@ import { App } from '@capacitor/app';
       refreshArmed = false;
       if (distance > 88 && window.scrollY <= 2 && !refreshBusy) {
         refreshBusy = true;
-        indicator.textContent = 'جارٍ التحديث...';
+        svg.innerHTML = '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="34 20"/>';
+        svg.style.transform = 'none';
+        svg.style.animation = 'luxwearRefreshSpin .8s linear infinite';
         indicator.style.transform = 'translate(-50%,18px)';
         setTimeout(() => location.reload(), 180);
       } else {
-        indicator.style.transform = 'translate(-50%,-70px)';
+        indicator.style.transform = 'translate(-50%,-58px)';
       }
     };
     document.addEventListener('touchend', finish, { passive: true });
     document.addEventListener('touchcancel', () => {
       refreshArmed = false;
-      indicator.style.transform = 'translate(-50%,-70px)';
+      indicator.style.transform = 'translate(-50%,-58px)';
     }, { passive: true });
   }
 
