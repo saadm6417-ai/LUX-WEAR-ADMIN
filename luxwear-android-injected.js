@@ -45,11 +45,7 @@ import { App } from '@capacitor/app';
   }
 
   async function biometricLogin() {
-    const form = document.getElementById('form');
-    const username = document.getElementById('username');
-    const password = document.getElementById('password');
     const error = document.getElementById('error');
-    if (!form || !username || !password) return false;
     try {
       const available = await NativeBiometric.isAvailable({ useFallback: false });
       if (!available?.isAvailable) {
@@ -64,11 +60,26 @@ import { App } from '@capacitor/app';
       });
       const saved = await NativeBiometric.getCredentials({ server: SERVER });
       if (!saved?.username || !saved?.password) throw new Error('لا توجد بيانات دخول محفوظة');
-      username.value = saved.username;
-      password.value = saved.password;
-      username.dispatchEvent(new Event('input', { bubbles: true }));
-      password.dispatchEvent(new Event('input', { bubbles: true }));
-      form.requestSubmit();
+
+      // Authenticate directly in the background. Never copy credentials into the
+      // visible login form; persist the Supabase session in its normal storage slot.
+      const response = await fetch('https://hxyxwvpipnlxjyyoptyb.supabase.co/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': 'sb_publishable__jpC6S1gt3PYgGa-CLn_FA_1WdtqakK'
+        },
+        body: JSON.stringify({ email: saved.username.trim().toLowerCase(), password: saved.password })
+      });
+      const session = await response.json().catch(() => ({}));
+      if (!response.ok || !session?.access_token || !session?.refresh_token || !session?.user) {
+        throw new Error(session?.msg || session?.message || session?.error_description || 'تعذر التحقق من بيانات الدخول المحفوظة');
+      }
+      session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + Number(session.expires_in || 3600);
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify(session));
+      sessionStorage.removeItem('luxwear-admin-current-view');
+      sessionStorage.removeItem('luxwear-admin-scroll-y');
+      location.replace(new URL('./admin-dashboard.html', location.href).href);
       return true;
     } catch (e) {
       console.warn('LUX WEAR biometric login:', e);
