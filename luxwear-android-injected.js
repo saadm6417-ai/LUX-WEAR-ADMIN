@@ -161,20 +161,22 @@ import { App } from '@capacitor/app';
     if (document.getElementById('luxwear-native-refresh-indicator')) return;
     const indicator = document.createElement('div');
     indicator.id = 'luxwear-native-refresh-indicator';
-    indicator.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3L3 11m0-5v5h5M4 13a8 8 0 0 0 14.9 3L21 13m0 5v-5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    // Match the single, almost-complete circular refresh arrow from the
+    // user's reference video (not the two-arrow sync symbol).
+    indicator.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M23.9 17.1a10.8 10.8 0 1 1-3.1-9.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M20.3 3.9 21 8.3 16.7 7.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     Object.assign(indicator.style, {
       position: 'fixed', top: '0', left: '50%', width: '42px', height: '42px',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      transform: 'translate(-50%,-58px)', zIndex: '999999',
+      transform: 'translate(-50%,-58px)', opacity: '0', zIndex: '999999',
       borderRadius: '50%', border: '1px solid #d49aa5',
       background: '#111215', color: '#f1d8dc',
-      boxShadow: '0 4px 18px #0007', transition: 'transform .16s ease',
+      boxShadow: '0 4px 18px #0007', transition: 'none',
       pointerEvents: 'none', boxSizing: 'border-box'
     });
     const svg = indicator.querySelector('svg');
-    Object.assign(svg.style, { width: '23px', height: '23px', display: 'block' });
+    Object.assign(svg.style, { width: '23px', height: '23px', display: 'block', transformOrigin: '50% 50%' });
     const spinStyle = document.createElement('style');
-    spinStyle.textContent = '@keyframes luxwearRefreshSpin{to{transform:rotate(360deg)}}';
+    spinStyle.textContent = '@keyframes luxwearRefreshSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}';
     document.head.appendChild(spinStyle);
     document.body.appendChild(indicator);
 
@@ -186,34 +188,46 @@ import { App } from '@capacitor/app';
 
     document.addEventListener('touchmove', event => {
       if (!refreshArmed || refreshBusy || event.touches.length !== 1 || window.scrollY > 2) return;
-      const distance = event.touches[0].clientY - refreshStartY;
-      if (distance > 8) {
-        const pull = Math.min(1, distance / 90);
-        indicator.style.transform = 'translate(-50%,' + Math.max(-48, Math.min(18, distance * 0.48 - 58)) + 'px)';
-        svg.style.transform = 'rotate(' + (pull * 360) + 'deg)';
+      const distance = Math.max(0, event.touches[0].clientY - refreshStartY);
+      if (distance > 2) {
+        const pull = Math.min(1, distance / 96);
+        const travel = Math.min(18, Math.max(0, distance * 0.48 - 58));
+        indicator.style.transform = 'translate(-50%,' + travel + 'px)';
+        indicator.style.opacity = String(Math.min(1, distance / 70));
+        // The reference arrow progressively turns counter-clockwise as it drops.
+        svg.style.transform = 'rotate(' + (-pull * 360) + 'deg)';
         if (distance > 88) event.preventDefault();
       }
     }, { passive: false });
 
+    const hideIndicator = () => {
+      indicator.style.transition = 'transform .18s ease, opacity .18s ease';
+      indicator.style.transform = 'translate(-50%,-58px)';
+      indicator.style.opacity = '0';
+      svg.style.animation = 'none';
+      svg.style.transform = 'rotate(0deg)';
+    };
     const finish = event => {
       if (!refreshArmed) return;
       const distance = event.changedTouches?.[0]?.clientY - refreshStartY;
       refreshArmed = false;
       if (distance > 88 && window.scrollY <= 2 && !refreshBusy) {
         refreshBusy = true;
-        svg.innerHTML = '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="34 20"/>';
-        svg.style.transform = 'none';
-        svg.style.animation = 'luxwearRefreshSpin .8s linear infinite';
+        // Keep the exact reference arrow and spin it continuously after release.
+        indicator.style.transition = 'transform .18s ease, opacity .12s ease';
         indicator.style.transform = 'translate(-50%,18px)';
+        indicator.style.opacity = '1';
+        svg.style.transform = 'none';
+        svg.style.animation = 'luxwearRefreshSpin .72s linear infinite';
         setTimeout(() => location.reload(), 180);
       } else {
-        indicator.style.transform = 'translate(-50%,-58px)';
+        hideIndicator();
       }
     };
     document.addEventListener('touchend', finish, { passive: true });
     document.addEventListener('touchcancel', () => {
       refreshArmed = false;
-      indicator.style.transform = 'translate(-50%,-58px)';
+      if (!refreshBusy) hideIndicator();
     }, { passive: true });
   }
 
