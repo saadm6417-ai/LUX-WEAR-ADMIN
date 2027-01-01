@@ -13,6 +13,7 @@ import { App } from '@capacitor/app';
   let refreshStartY = 0;
   let refreshArmed = false;
   let refreshBusy = false;
+  let biometricAttemptStarted = false;
 
   const authExists = () => {
     try { return Boolean(sessionStorage.getItem(AUTH_KEY) || localStorage.getItem(AUTH_KEY)); }
@@ -87,6 +88,9 @@ import { App } from '@capacitor/app';
       sessionStorage.removeItem(CANDIDATE_KEY);
     } catch (_) {}
     if (!candidate?.username || !candidate?.password) return;
+    // A biometric login already has saved credentials; never ask to enroll again
+    // after the dashboard opens as a result of that same login.
+    if (await credentialsSaved()) return;
     try {
       const available = await NativeBiometric.isAvailable({ useFallback: false });
       if (!available?.isAvailable) return;
@@ -127,11 +131,17 @@ import { App } from '@capacitor/app';
       try { sessionStorage.setItem(CANDIDATE_KEY, JSON.stringify({ username, password })); } catch (_) {}
     }, true);
 
-    const wantsBiometric = new URLSearchParams(location.search).get('native_bio') === '1' ||
-      Boolean(window.__LUXWEAR_COLD_START);
-    if (wantsBiometric) {
+    // Whenever the native app presents its login screen and credentials are
+    // stored in Android Keystore, invoke biometric verification automatically.
+    // The per-page guard prevents duplicate prompts from lifecycle callbacks.
+    if (!biometricAttemptStarted) {
+      biometricAttemptStarted = true;
       credentialsSaved().then(saved => {
-        if (saved) setTimeout(() => biometricLogin(), 450);
+        if (saved && isLoginPage()) {
+          setTimeout(() => {
+            if (isLoginPage()) biometricLogin();
+          }, 650);
+        }
       });
     }
   }
