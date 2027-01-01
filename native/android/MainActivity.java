@@ -22,8 +22,11 @@ public class MainActivity extends BridgeActivity {
             public void onPageLoaded(WebView webView) {
                 try {
                     String script = readInjectedScript();
-                    boolean coldStart = firstPage;
-                    firstPage = false;
+                    String currentUrl = webView.getUrl() == null ? "" : webView.getUrl();
+                    boolean loginOrDashboard = currentUrl.contains("admin-login.html") ||
+                        currentUrl.contains("admin-dashboard.html");
+                    boolean coldStart = firstPage && loginOrDashboard;
+                    if (loginOrDashboard) firstPage = false;
                     String js = "window.__LUXWEAR_COLD_START=" + coldStart + ";\n" + script;
                     webView.evaluateJavascript(js, null);
                 } catch (Exception e) {
