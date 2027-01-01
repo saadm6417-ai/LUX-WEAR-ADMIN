@@ -80,6 +80,7 @@ import { App } from '@capacitor/app';
   }
 
   async function offerBiometricEnrollment() {
+    if (isLoginPage()) return;
     let candidate;
     try {
       candidate = JSON.parse(sessionStorage.getItem(CANDIDATE_KEY) || 'null');
