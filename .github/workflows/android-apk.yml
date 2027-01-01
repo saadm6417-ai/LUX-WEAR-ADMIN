@@ -10,6 +10,8 @@ on:
       - "capacitor.config.json"
       - "admin-dashboard.html"
       - "luxwear-android-back.js"
+      - "luxwear-android-injected.js"
+      - "native/android/**"
       - "service-worker.js"
       - ".github/workflows/android-apk.yml"
 
