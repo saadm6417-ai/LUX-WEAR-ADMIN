@@ -1,0 +1,235 @@
+import { NativeBiometric } from '@capgo/capacitor-native-biometric';
+import { App } from '@capacitor/app';
+
+(() => {
+  if (window.__luxwearNativeInjected) return;
+  window.__luxwearNativeInjected = true;
+
+  const SERVER = 'luxwear-admin';
+  const AUTH_KEY = 'sb-hxyxwvpipnlxjyyoptyb-auth-token';
+  const BACKGROUND_KEY = 'luxwear-native-background-at';
+  const CANDIDATE_KEY = 'luxwear-native-biometric-candidate';
+  const THREE_MINUTES = 180000;
+  let refreshStartY = 0;
+  let refreshArmed = false;
+  let refreshBusy = false;
+
+  const authExists = () => {
+    try { return Boolean(sessionStorage.getItem(AUTH_KEY) || localStorage.getItem(AUTH_KEY)); }
+    catch (_) { return false; }
+  };
+
+  const clearAuth = () => {
+    try {
+      sessionStorage.removeItem(AUTH_KEY);
+      localStorage.removeItem(AUTH_KEY);
+      sessionStorage.removeItem('luxwear-admin-current-view');
+      sessionStorage.removeItem('luxwear-admin-scroll-y');
+    } catch (_) {}
+  };
+
+  const loginUrl = () => {
+    const url = new URL('./admin-login.html', location.href);
+    url.searchParams.set('native_bio', '1');
+    return url.href;
+  };
+
+  const isLoginPage = () => Boolean(document.getElementById('form') && document.getElementById('password'));
+
+  async function credentialsSaved() {
+    try {
+      const result = await NativeBiometric.isCredentialsSaved({ server: SERVER });
+      return Boolean(result?.isSaved);
+    } catch (_) { return false; }
+  }
+
+  async function biometricLogin() {
+    const form = document.getElementById('form');
+    const username = document.getElementById('username');
+    const password = document.getElementById('password');
+    const error = document.getElementById('error');
+    if (!form || !username || !password) return false;
+    try {
+      const available = await NativeBiometric.isAvailable({ useFallback: false });
+      if (!available?.isAvailable) {
+        if (error) { error.style.display = 'block'; error.textContent = 'البصمة غير متاحة على الجهاز. استخدم البريد الإلكتروني وكلمة المرور.'; }
+        return false;
+      }
+      await NativeBiometric.verifyIdentity({
+        reason: 'تأكيد هويتك لفتح لوحة إدارة LUX WEAR',
+        title: 'تسجيل الدخول بالبصمة',
+        subtitle: 'LUX WEAR',
+        description: 'استخدم بصمة الإصبع أو وسيلة التحقق المدعومة على جهازك'
+      });
+      const saved = await NativeBiometric.getCredentials({ server: SERVER });
+      if (!saved?.username || !saved?.password) throw new Error('لا توجد بيانات دخول محفوظة');
+      username.value = saved.username;
+      password.value = saved.password;
+      username.dispatchEvent(new Event('input', { bubbles: true }));
+      password.dispatchEvent(new Event('input', { bubbles: true }));
+      form.requestSubmit();
+      return true;
+    } catch (e) {
+      console.warn('LUX WEAR biometric login:', e);
+      if (error && !/cancel/i.test(String(e?.message || ''))) {
+        error.style.display = 'block';
+        error.textContent = 'تعذر تسجيل الدخول بالبصمة. يمكنك استخدام البريد الإلكتروني وكلمة المرور.';
+      }
+      return false;
+    }
+  }
+
+  async function offerBiometricEnrollment() {
+    let candidate;
+    try {
+      candidate = JSON.parse(sessionStorage.getItem(CANDIDATE_KEY) || 'null');
+      sessionStorage.removeItem(CANDIDATE_KEY);
+    } catch (_) {}
+    if (!candidate?.username || !candidate?.password) return;
+    try {
+      const available = await NativeBiometric.isAvailable({ useFallback: false });
+      if (!available?.isAvailable) return;
+      await NativeBiometric.verifyIdentity({
+        reason: 'تفعيل تسجيل الدخول السريع إلى LUX WEAR',
+        title: 'تفعيل الدخول بالبصمة',
+        subtitle: 'مرة واحدة فقط',
+        description: 'استخدم بصمتك لحفظ بيانات الدخول بشكل آمن على هذا الجهاز'
+      });
+      await NativeBiometric.setCredentials({
+        username: candidate.username,
+        password: candidate.password,
+        server: SERVER
+      });
+    } catch (e) {
+      console.info('LUX WEAR biometric enrollment skipped:', e);
+    }
+  }
+
+  function setupLoginPage() {
+    const form = document.getElementById('form');
+    if (!form) return;
+
+    const passkeyButton = document.querySelector('[data-passkey-mode="direct"]');
+    if (passkeyButton) {
+      passkeyButton.textContent = 'الدخول بالبصمة أو الوجه';
+      passkeyButton.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        biometricLogin();
+      }, true);
+    }
+
+    form.addEventListener('submit', () => {
+      const username = document.getElementById('username')?.value?.trim();
+      const password = document.getElementById('password')?.value;
+      if (!username || !password) return;
+      try { sessionStorage.setItem(CANDIDATE_KEY, JSON.stringify({ username, password })); } catch (_) {}
+    }, true);
+
+    const wantsBiometric = new URLSearchParams(location.search).get('native_bio') === '1' ||
+      Boolean(window.__LUXWEAR_COLD_START);
+    if (wantsBiometric) {
+      credentialsSaved().then(saved => {
+        if (saved) setTimeout(() => biometricLogin(), 450);
+      });
+    }
+  }
+
+  function setupPullToRefresh() {
+    if (document.getElementById('luxwear-native-refresh-indicator')) return;
+    const indicator = document.createElement('div');
+    indicator.id = 'luxwear-native-refresh-indicator';
+    indicator.textContent = 'اسحب للتحديث';
+    Object.assign(indicator.style, {
+      position: 'fixed', top: '8px', left: '50%', transform: 'translate(-50%,-70px)',
+      zIndex: '999999', padding: '10px 18px', borderRadius: '24px',
+      border: '1px solid #d49aa5', background: '#111215', color: '#f1d8dc',
+      font: '13px Tahoma,Arial,sans-serif', boxShadow: '0 5px 22px #0008',
+      transition: 'transform .16s ease', pointerEvents: 'none'
+    });
+    document.body.appendChild(indicator);
+
+    document.addEventListener('touchstart', event => {
+      if (window.scrollY > 2 || refreshBusy || event.touches.length !== 1) return;
+      refreshStartY = event.touches[0].clientY;
+      refreshArmed = refreshStartY < 150;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', event => {
+      if (!refreshArmed || refreshBusy || event.touches.length !== 1 || window.scrollY > 2) return;
+      const distance = event.touches[0].clientY - refreshStartY;
+      if (distance > 12) {
+        indicator.textContent = distance > 88 ? 'اترك للتحديث' : 'اسحب للتحديث';
+        indicator.style.transform = 'translate(-50%,' + Math.min(18, distance * 0.22 - 45) + 'px)';
+        if (distance > 88) event.preventDefault();
+      }
+    }, { passive: false });
+
+    const finish = event => {
+      if (!refreshArmed) return;
+      const distance = event.changedTouches?.[0]?.clientY - refreshStartY;
+      refreshArmed = false;
+      if (distance > 88 && window.scrollY <= 2 && !refreshBusy) {
+        refreshBusy = true;
+        indicator.textContent = 'جارٍ التحديث...';
+        indicator.style.transform = 'translate(-50%,18px)';
+        setTimeout(() => location.reload(), 180);
+      } else {
+        indicator.style.transform = 'translate(-50%,-70px)';
+      }
+    };
+    document.addEventListener('touchend', finish, { passive: true });
+    document.addEventListener('touchcancel', () => {
+      refreshArmed = false;
+      indicator.style.transform = 'translate(-50%,-70px)';
+    }, { passive: true });
+  }
+
+  async function enforceColdStart() {
+    const cold = Boolean(window.__LUXWEAR_COLD_START);
+    let backgroundAt = 0;
+    try { backgroundAt = Number(localStorage.getItem(BACKGROUND_KEY) || 0); } catch (_) {}
+    const expired = backgroundAt && Date.now() - backgroundAt >= THREE_MINUTES;
+    try { localStorage.removeItem(BACKGROUND_KEY); } catch (_) {}
+
+    if ((cold || expired) && authExists() && await credentialsSaved()) {
+      clearAuth();
+      if (!isLoginPage()) {
+        location.replace(loginUrl());
+        return true;
+      }
+    }
+    return false;
+  }
+
+  App.addListener('appStateChange', async ({ isActive }) => {
+    if (!isActive) {
+      try { localStorage.setItem(BACKGROUND_KEY, String(Date.now())); } catch (_) {}
+      return;
+    }
+    let backgroundAt = 0;
+    try { backgroundAt = Number(localStorage.getItem(BACKGROUND_KEY) || 0); } catch (_) {}
+    try { localStorage.removeItem(BACKGROUND_KEY); } catch (_) {}
+    if (backgroundAt && Date.now() - backgroundAt >= THREE_MINUTES) {
+      clearAuth();
+      if (!isLoginPage()) location.replace(loginUrl());
+      else if (await credentialsSaved()) setTimeout(() => biometricLogin(), 300);
+    }
+  }).catch(e => console.warn('LUX WEAR app lifecycle:', e));
+
+  // A deliberate logout also disables saved biometric login on this device.
+  document.addEventListener('click', event => {
+    const logout = event.target.closest('.logout-btn');
+    if (!logout) return;
+    const before = authExists();
+    setTimeout(async () => {
+      if (before && !authExists()) {
+        try { await NativeBiometric.deleteCredentials({ server: SERVER }); } catch (_) {}
+      }
+    }, 900);
+  }, true);
+
+  setupPullToRefresh();
+  offerBiometricEnrollment();
+  enforceColdStart().then(redirected => { if (!redirected) setupLoginPage(); });
+})();
