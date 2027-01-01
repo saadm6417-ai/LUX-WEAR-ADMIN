@@ -161,20 +161,17 @@ import { App } from '@capacitor/app';
     if (document.getElementById('luxwear-native-refresh-indicator')) return;
     const indicator = document.createElement('div');
     indicator.id = 'luxwear-native-refresh-indicator';
-    // Match the single, almost-complete circular refresh arrow from the
-    // user's reference video (not the two-arrow sync symbol).
-    indicator.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M23.9 17.1a10.8 10.8 0 1 1-3.1-9.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M20.3 3.9 21 8.3 16.7 7.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    // Use Google's single refresh-arrow glyph: no circular badge or outer ring.
+    indicator.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.93 9h-2.02A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/></svg>';
     Object.assign(indicator.style, {
-      position: 'fixed', top: '0', left: '50%', width: '42px', height: '42px',
+      position: 'fixed', top: '0', left: '50%', width: '32px', height: '32px',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      transform: 'translate(-50%,-58px)', opacity: '0', zIndex: '999999',
-      borderRadius: '50%', border: '1px solid #d49aa5',
-      background: '#111215', color: '#f1d8dc',
-      boxShadow: '0 4px 18px #0007', transition: 'none',
+      transform: 'translate(-50%,-48px)', opacity: '0', zIndex: '999999',
+      color: '#d9a5ae', transition: 'none',
       pointerEvents: 'none', boxSizing: 'border-box'
     });
     const svg = indicator.querySelector('svg');
-    Object.assign(svg.style, { width: '23px', height: '23px', display: 'block', transformOrigin: '50% 50%' });
+    Object.assign(svg.style, { width: '30px', height: '30px', display: 'block', flex: '0 0 30px', transformOrigin: '12px 12px', willChange: 'transform' });
     const spinStyle = document.createElement('style');
     spinStyle.textContent = '@keyframes luxwearRefreshSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}';
     document.head.appendChild(spinStyle);
@@ -202,7 +199,7 @@ import { App } from '@capacitor/app';
 
     const hideIndicator = () => {
       indicator.style.transition = 'transform .18s ease, opacity .18s ease';
-      indicator.style.transform = 'translate(-50%,-58px)';
+      indicator.style.transform = 'translate(-50%,-48px)';
       indicator.style.opacity = '0';
       svg.style.animation = 'none';
       svg.style.transform = 'rotate(0deg)';
