@@ -8,6 +8,9 @@ on:
       - "package.json"
       - "package-lock.json"
       - "capacitor.config.json"
+      - "admin-dashboard.html"
+      - "luxwear-android-back.js"
+      - "service-worker.js"
       - ".github/workflows/android-apk.yml"
 
 permissions:
